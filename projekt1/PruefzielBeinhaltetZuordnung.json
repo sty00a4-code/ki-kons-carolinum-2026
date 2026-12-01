@@ -1,0 +1,1032 @@
+[
+  {
+    "id": "1",
+    "beinhaltet": "JA",
+    "beschreibung": "Orofaziales System"
+  },
+  {
+    "id": "1.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zahnhartsubstanzdefekte und -veränderungen"
+  },
+  {
+    "id": "1.1.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Karies"
+  },
+  {
+    "id": "1.1.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erosionen, Abrasionen, Attritionen"
+  },
+  {
+    "id": "1.1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erworbene und genetisch bedingte Zahnhartsubstanzdefekte"
+  },
+  {
+    "id": "1.1.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Pathologische Zahnresorptionen"
+  },
+  {
+    "id": "1.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Parodontale Erkrankungen"
+  },
+  {
+    "id": "1.2.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Gingivale Erkrankungen (nicht Biofilm induziert)"
+  },
+  {
+    "id": "1.2.4",
+    "beinhaltet": "JA",
+    "beschreibung": "Parodontitis"
+  },
+  {
+    "id": "1.2.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Parodontitis als Manifestation einer systemischen Erkrankung"
+  },
+  {
+    "id": "1.2.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Nekrotisierende parodontale Erkrankungen"
+  },
+  {
+    "id": "1.2.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Gingivawucherung"
+  },
+  {
+    "id": "1.2.9",
+    "beinhaltet": "JA",
+    "beschreibung": "Entwicklungsbedingte und erworbene Deformationen und Zustände des Parodonts"
+  },
+  {
+    "id": "1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen des Pulpa-Dentin-Komplexes und periradikuläre Erkrankungen"
+  },
+  {
+    "id": "1.3.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Pulpitiden und Pulpanekrosen"
+  },
+  {
+    "id": "1.3.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Pulpale und radikuläre Fehlbildungen"
+  },
+  {
+    "id": "1.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zahnverlust, Zahnentfernung und fehlende Zähne"
+  },
+  {
+    "id": "1.4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Intra- und postoperative Komplikationen bei Zahnentfernungen"
+  },
+  {
+    "id": "1.4.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Zahnverlust und seine Folgen"
+  },
+  {
+    "id": "1.4.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Durchbruchsstörungen"
+  },
+  {
+    "id": "1.4.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kieferkammatrophie, Alveolarfortsatzatrophie und weitere ungünstige anatomische Situationen"
+  },
+  {
+    "id": "1.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Funktionsstörungen"
+  },
+  {
+    "id": "1.5.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Orale Parafunktionen"
+  },
+  {
+    "id": "1.5.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kraniomandibuläre Dysfunktionen"
+  },
+  {
+    "id": "1.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Entwicklungs- und altersabhängige Erkrankungen"
+  },
+  {
+    "id": "1.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Entwicklungsstörungen der Zähne"
+  },
+  {
+    "id": "1.6.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Entwicklungsstörungen und Fehlbildungen des Milchgebisses"
+  },
+  {
+    "id": "1.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen der Speicheldrüsen"
+  },
+  {
+    "id": "1.7.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Xerostomie"
+  },
+  {
+    "id": "1.7.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Speichelretentionszyste (Ranula)"
+  },
+  {
+    "id": "1.7.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Sialadenose"
+  },
+  {
+    "id": "1.7.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Syndrome mit Speicheldrüsenbeteiligung"
+  },
+  {
+    "id": "2",
+    "beinhaltet": "JA",
+    "beschreibung": "Muskoloskelletales System und Weichgewebe"
+  },
+  {
+    "id": "2.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Rheumatische muskuloskelletale Erkrankungen"
+  },
+  {
+    "id": "2.1.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Reaktive Arthritis"
+  },
+  {
+    "id": "2.1.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Juvenile idiopathische Athritiden"
+  },
+  {
+    "id": "2.1.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Rheumathoide Athritis"
+  },
+  {
+    "id": "2.1.11",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Vaskulitiden der Haut und Mundschleimhaut (Kleingefäßvaskulitis,Vasculitis allergisch)"
+  },
+  {
+    "id": "2.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Infektiologische und weitere muskuloskelletale Erkrankungen"
+  },
+  {
+    "id": "2.2.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Knochenentzündungen"
+  },
+  {
+    "id": "2.2.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Infektionen des Weichgewebes im Kopf Hals Bereich"
+  },
+  {
+    "id": "2.4",
+    "beinhaltet": "JA",
+    "beschreibung": "Angeworbene und erworbene muskuloskelletale Erkrankungen"
+  },
+  {
+    "id": "2.4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Angeborene und erworbene Knochenerkrankungen"
+  },
+  {
+    "id": "2.4.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Äthiologisch unklare Knochenerkrankungen"
+  },
+  {
+    "id": "2.4.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Störungen des Wachstums"
+  },
+  {
+    "id": "2.4.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kindliche, frühkindliche, jugendliche instruktive Schlafapnoe"
+  },
+  {
+    "id": "2.4.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Obstruktive Schlafapnoe bei Erwachsenen"
+  },
+  {
+    "id": "2.4.11",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Entwicklungsstörungen und Fehlbildungen des Knochens"
+  },
+  {
+    "id": "2.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Benigne und maligne Muskuloskelletale Erkrankungen"
+  },
+  {
+    "id": "2.5.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Benigne odontogene Tumore"
+  },
+  {
+    "id": "2.5.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Benigne Knochen und Knorpeltumoren"
+  },
+  {
+    "id": "2.5.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Maligne odontogene Tumore, Knochen- und Knorpeltumore"
+  },
+  {
+    "id": "2.5.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Ossäre Dysplasien"
+  },
+  {
+    "id": "2.5.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kiefergelenkstumor"
+  },
+  {
+    "id": "2.5.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Benigne und maligne Weichgewebstumore"
+  },
+  {
+    "id": "2.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Stoffwechselbedingte muskuloskelettale Erkrankungen"
+  },
+  {
+    "id": "2.6.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Osteoporose und Osteopenie"
+  },
+  {
+    "id": "2.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Formenkreis Rachitis, Hyperparathyreoidismus und muskuloskelettale Vitaminmangelfolgen"
+  },
+  {
+    "id": "3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Haut, Hautanhangsgebilde und Schleimhaut"
+  },
+  {
+    "id": "3.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Veränderungen der Haut und Schleimhaut"
+  },
+  {
+    "id": "3.1.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Effloreszenzen der Haut und Schleimhaut"
+  },
+  {
+    "id": "3.1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Pigmentierungen der Mundschleimhaut"
+  },
+  {
+    "id": "3.1.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Veränderungen der Zunge"
+  },
+  {
+    "id": "3.1.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Zahnarztassoziierte Veränderungen der Mundschleimhaut"
+  },
+  {
+    "id": "3.1.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Sonstige Schleimhauterkrankungen"
+  },
+  {
+    "id": "3.1.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Aphten, Aphtöse Erkrankungen"
+  },
+  {
+    "id": "3.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Orale und periorale Manifestation systemischer Erkrankungen"
+  },
+  {
+    "id": "3.2.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Genetisch bedingte Erkrankungen mit Mundschleimhautbeteiligung"
+  },
+  {
+    "id": "3.2.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Erworbene Systemerkrankungen mit Mundschleimhautbeteiligung"
+  },
+  {
+    "id": "3.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Entzündliche und degenerative Hauterkrankungen"
+  },
+  {
+    "id": "3.3.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Medikamenteninduzierte Haut- und Schleimhautveränderungen"
+  },
+  {
+    "id": "3.3.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Urtikaria und Angioödem"
+  },
+  {
+    "id": "3.3.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Bullöse Intoleranzreaktionen"
+  },
+  {
+    "id": "3.3.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Krankheiten der Haut und der Unterhaut durch Strahleneinwirkung"
+  },
+  {
+    "id": "3.3.8",
+    "beinhaltet": "JA",
+    "beschreibung": "Kollagenosen"
+  },
+  {
+    "id": "3.3.9",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Bullöse Autoimmundermatosen"
+  },
+  {
+    "id": "3.3.13",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lichen Planus"
+  },
+  {
+    "id": "3.3.14",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Traumatisch bedingte Verletzungen und Veränderungen der Mundschleimhaut"
+  },
+  {
+    "id": "3.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Infektionen der Haut, Hautanhangsgebilde und Schleimhaut"
+  },
+  {
+    "id": "3.4.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Mykosen der Haut und Schleimhaut"
+  },
+  {
+    "id": "3.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Hauttumoren"
+  },
+  {
+    "id": "3.5.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Prämaligne Veränderungen von Kopfhaut, Gesichtshaut und Mundschleimhaut"
+  },
+  {
+    "id": "4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Nervensystem und Psyche"
+  },
+  {
+    "id": "4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Autoimmunerkrankungen"
+  },
+  {
+    "id": "4.1.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Multiple Sklerose"
+  },
+  {
+    "id": "2.1.10",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Polymyalgia rheumatica und Riesenzellarteriitis"
+  },
+  {
+    "id": "4.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Epileptische Anfälle"
+  },
+  {
+    "id": "4.2.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Epilepsie"
+  },
+  {
+    "id": "4.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Erkrankungen in Folge neutraler Kompression"
+  },
+  {
+    "id": "4.3.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Paresen und Plegien im Kopf- Halsbereich"
+  },
+  {
+    "id": "4.3.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Horner Syndrom"
+  },
+  {
+    "id": "4.4",
+    "beinhaltet": "JA",
+    "beschreibung": "Infektiöse Erkrankungen"
+  },
+  {
+    "id": "4.4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Meningitis"
+  },
+  {
+    "id": "4.4.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Neuroborreliose"
+  },
+  {
+    "id": "4.4.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lyme Borrelliose"
+  },
+  {
+    "id": "4.4.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zoster Erkrankung"
+  },
+  {
+    "id": "4.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Neurodegenrative Erkrankungen"
+  },
+  {
+    "id": "4.5.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Demenz"
+  },
+  {
+    "id": "4.5.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Delir"
+  },
+  {
+    "id": "4.5.3",
+    "beinhaltet": "JA",
+    "beschreibung": "M. Parkinson"
+  },
+  {
+    "id": "4.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Nicht-kompressionsbedingte Erkrankung peripherer Nerven"
+  },
+  {
+    "id": "4.6.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Polyneuropathie"
+  },
+  {
+    "id": "4.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Läsionen sensibler Hirnnerven"
+  },
+  {
+    "id": "4.6.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Idiopathische Fazialisparese"
+  },
+  {
+    "id": "4.6.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Melkersson-Rosenthal-Syndrom"
+  },
+  {
+    "id": "4.7",
+    "beinhaltet": "JA",
+    "beschreibung": "Schmerzsyndrome"
+  },
+  {
+    "id": "4.7.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Trigemino-autonome Kopfschmerzen"
+  },
+  {
+    "id": "4.7.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Myofasziale Schmerzen der Kiefermuskulatur"
+  },
+  {
+    "id": "4.7.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kiefergelenkschmerzen"
+  },
+  {
+    "id": "4.9",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Abhängigkeit und Sucht, Suchterkrankungen"
+  },
+  {
+    "id": "4.9.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Suchtverhalten, Abhängigkeit, Gebrauch und Missbrauch von Genussmitteln, Drogen und Medikamenten"
+  },
+  {
+    "id": "4.9.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Intoxikationen durch Alkohol, Drogen, Medikamente und andere Toxine"
+  },
+  {
+    "id": "4.11",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Angst- und Belastungsstörungen"
+  },
+  {
+    "id": "4.11.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Generalisierte Angsterkrankung"
+  },
+  {
+    "id": "4.11.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Panikstörung"
+  },
+  {
+    "id": "4.11.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Phobien"
+  },
+  {
+    "id": "4.12",
+    "beinhaltet": "JA",
+    "beschreibung": "Körperbezogene psychische Störungen"
+  },
+  {
+    "id": "4.12.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Somatoforme Störungen"
+  },
+  {
+    "id": "4.12.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Essstörungen"
+  },
+  {
+    "id": "4.13",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Affektive Störungen und Persönlichkeitsstörungen"
+  },
+  {
+    "id": "4.13.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Persönlichkeitsstörungen (dissoziale, histrionische, paranoide, schizoide, emotional instabile Persönlichkeitsstörung)"
+  },
+  {
+    "id": "4.12.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Depression"
+  },
+  {
+    "id": "5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Sinnessysteme"
+  },
+  {
+    "id": "5.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen des Auges und der Orbita"
+  },
+  {
+    "id": "5.1.14",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Sehstörungen und Blindheit"
+  },
+  {
+    "id": "6",
+    "beinhaltet": "JA",
+    "beschreibung": "Respiratorisches System"
+  },
+  {
+    "id": "6.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Atemwegserkrankungen"
+  },
+  {
+    "id": "6.1.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Asthma Bronchiale"
+  },
+  {
+    "id": "6.1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Chronisch obstruktive Lungenerkrankung COPD, Chronische Bronchitis, Lungenemphysem"
+  },
+  {
+    "id": "6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Respiratorische Infektionen"
+  },
+  {
+    "id": "6.2.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Tuberkulose"
+  },
+  {
+    "id": "7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Verdauungssystem"
+  },
+  {
+    "id": "7.1",
+    "beinhaltet": "JA",
+    "beschreibung": "Erkrankungen des oberen Gastrointestinaltrakts"
+  },
+  {
+    "id": "7.1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Reflex, Refluxösophagitis, Barrett-Ösophagus"
+  },
+  {
+    "id": "7.1.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Infektiöse Ösophagitiden und sonstige Ösophagitiden"
+  },
+  {
+    "id": "7.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Dünn- und Dickdarmerkrankungen, Erkrankungen des Peritoneums"
+  },
+  {
+    "id": "7.3.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Malassimilationssyndrom"
+  },
+  {
+    "id": "7.3.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zöliakie"
+  },
+  {
+    "id": "7.3.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Chronisch entzündliche Darmerkrankungen"
+  },
+  {
+    "id": "7.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lebererkrankungen"
+  },
+  {
+    "id": "7.4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lebererkrankungen"
+  },
+  {
+    "id": "9",
+    "beinhaltet": "JA",
+    "beschreibung": "Blut und Immunologie"
+  },
+  {
+    "id": "9.1",
+    "beinhaltet": "JA",
+    "beschreibung": "Maligne Erkrankungen"
+  },
+  {
+    "id": "9.1.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Tumoren und tumorähnliche Erkrankungen des Gefäßsystems"
+  },
+  {
+    "id": "9.1.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "AV Malformation"
+  },
+  {
+    "id": "9.1.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Akute Leukämie"
+  },
+  {
+    "id": "9.1.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Chronische Leukämien"
+  },
+  {
+    "id": "9.1.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lymphome (Hodgkin, Non-Hodgkin-Lymphome)"
+  },
+  {
+    "id": "9.1.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Myeloproliferative Neoplasien"
+  },
+  {
+    "id": "9.1.7",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Meylodysplastisches Syndrom"
+  },
+  {
+    "id": "9.1.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lymphknotenmetastasen"
+  },
+  {
+    "id": "9.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen der Erythrozyten"
+  },
+  {
+    "id": "9.2.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Anämie"
+  },
+  {
+    "id": "9.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen der Leukozyten"
+  },
+  {
+    "id": "9.3.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Leukopenien"
+  },
+  {
+    "id": "9.3.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Leukozytosen"
+  },
+  {
+    "id": "9.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen der Thrombozyten"
+  },
+  {
+    "id": "9.4.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Thrombozytopenie"
+  },
+  {
+    "id": "9.4.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Thrombozytopathie"
+  },
+  {
+    "id": "9.4.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Idiopathische thrombozytopenische Purpura"
+  },
+  {
+    "id": "9.4.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Thrombozytose"
+  },
+  {
+    "id": "9.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Infektionen"
+  },
+  {
+    "id": "9.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Epstein-Barr-Virus EBV"
+  },
+  {
+    "id": "9.6.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Herpesinfektionen, Herpes Simplex"
+  },
+  {
+    "id": "9.6.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "HIV-1 und HIV-2 (AIDS: Acquired Immune Deficiency Snydrome)"
+  },
+  {
+    "id": "9.6.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Sexuell übertragbare Infektionen"
+  },
+  {
+    "id": "9.6.9",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Kinderkrankheiten"
+  },
+  {
+    "id": "9.7",
+    "beinhaltet": "JA",
+    "beschreibung": "Immunmediierte Erkrankungen"
+  },
+  {
+    "id": "9.7.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Autoimmunkrankheiten"
+  },
+  {
+    "id": "9.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lymphsystem"
+  },
+  {
+    "id": "9.8.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lymphangiom"
+  },
+  {
+    "id": "9.8.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Lymphangitis, Lymphadenitis, Lymphknotenabszess"
+  },
+  {
+    "id": "10",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Hormone und Stoffwechsel"
+  },
+  {
+    "id": "10.1",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Erkrankungen des endokrinen Pankreas und Störungen der Glucose-Homöostase"
+  },
+  {
+    "id": "10.1.1",
+    "beinhaltet": "JA",
+    "beschreibung": "Diabetes mellitus"
+  },
+  {
+    "id": "10.1.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Begleit- und Folgeerkrankungen von Diabetes mellitus"
+  },
+  {
+    "id": "10.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Defekte des Stoffwechsels- Abbau und Energiegewinnung"
+  },
+  {
+    "id": "10.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Störungen des Vitaminstoffwechsels"
+  },
+  {
+    "id": "10.6.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Störungen des Spurenelementsstoffwechsels"
+  },
+  {
+    "id": "10.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Störungen von Wachstum und Pubertät"
+  },
+  {
+    "id": "10.8.1",
+    "beinhaltet": "JA",
+    "beschreibung": "Störungen des Wachstums"
+  },
+  {
+    "id": "VIII",
+    "beinhaltet": "JA",
+    "beschreibung": "Übergeordnete Kompetenzen"
+  },
+  {
+    "id": "VIII.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zahnärztliche Gesprächsführung"
+  },
+  {
+    "id": "VIII.2.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Soziodemografische und sozioökonomische Einflussfaktoren"
+  },
+  {
+    "id": "VIII.2.5.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Umgang mit Wahrnehmungs- und Kommunikationsstörungen"
+  },
+  {
+    "id": "VIII.2.5.4.1",
+    "beinhaltet": "JA",
+    "beschreibung": "Wahrnehmungs- und Kommunikationsstörung"
+  },
+  {
+    "id": "VIII.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Interprofessionelle Kompetenzen"
+  },
+  {
+    "id": "VIII.3.2",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zusammenarbeit unterschiedlicher Gesundheitsberufe"
+  },
+  {
+    "id": "VIII.3.2.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Zusammenarbeit mit verschiedenen zahnärztlichen und ärztlichen Disziplinen"
+  },
+  {
+    "id": "VIII.3.2.2.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Bedeutung der Zusammenarbeit von Zahnarzt / -innen, Hausarzt / -innen und Fachazt / -innen"
+  },
+  {
+    "id": "VIII.3.2.2.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Aufgabenbereiche und Expertisen der für die Patientenversorgung in der Praxis relevanten zahnärztlichen und ärztlichen Fachdisziplinen"
+  },
+  {
+    "id": "VIII.3.2.2.4",
+    "beinhaltet": "JA",
+    "beschreibung": "Notwendigkeit der Konsultation mit behandelnden Allgemein- oder Fachärzten und -innen"
+  },
+  {
+    "id": "VIII.3.2.2.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Aufklärung von Humanmedizinern und Humanmedizinerinnen über die spezifische Situation der Patientinnen und Patienten und die potentiellen Implikationen der geplanten zahnärztlichen Maßnahmen auf deren Allgemeingesundheit"
+  },
+  {
+    "id": "VIII.3.2.3",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Zusammenarbeit mit anderen Gesundheitsberufen"
+  },
+  {
+    "id": "VIII.3.2.3.3",
+    "beinhaltet": "JA",
+    "beschreibung": "Einholen B ehandlungsrelevanter Informationen zu individuellen biopsychosozialen Situation der behandelten Person"
+  },
+  {
+    "id": "VIII.3.2.3.5",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Teilhabeorientiertes Vorgehen unter Einschluss der multidisziplinären und interprofessionellen Problemerkennung und Arbeitsweise"
+  },
+  {
+    "id": "VIII.3.2.3.6",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Ausarbeiten eines Plans zum Teilhabemanagement (Interprofessionell und mit Betroffenen und gegebenenfalls Angehörigen und gesetzlichen Vertreterinnen und Vertreter)"
+  },
+  {
+    "id": "VIII.3.2.3.8",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Anpassen der Zusammenstellung der an Gesundheitsförderung, Prävention, Kuration, Rehabilitation und Palliation beteiligten, Gesundheitsberufe an entwicklungs-, alters- und geschlechtsspezifischen Unterschiede"
+  },
+  {
+    "id": "VIII.3.2.3.9",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Aspekte der interprofessionellen Gesundheitsvorsorge und Versorgung bei Kindern und Erwachsenen mit geistiger oder mehrfacher Behinderung"
+  },
+  {
+    "id": "VIII.4",
+    "beinhaltet": "JA",
+    "beschreibung": "Gesundheitsberatung, – Förderung und Prävention"
+  },
+  {
+    "id": "VIII.4.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Gesundheitsförderung und Prävention"
+  },
+  {
+    "id": "VIII.4.5.2",
+    "beinhaltet": "JA",
+    "beschreibung": "Erkennen und erfassen des Gesundheitszustandes als Ganzes, des mundbezogenen Gesundheitszustandes und des Lebensstil"
+  },
+  {
+    "id": "VIII.4.5.2.4",
+    "beinhaltet": "NEIN",
+    "beschreibung": "Einfluss von Mitarbeit, auch von Angehörigen /Pflegepersonal auf die Mundgesundheit"
+  },
+  {
+    "id": "VIII.4.5.2.5",
+    "beinhaltet": "JA",
+    "beschreibung": "Auswirkungen und Einfluss von Allgemeinerkrankungen oder allgemeine medizinische Veränderungen sowie Auswirkungen der Therapie von Allgemeinerkrankungen"
+  },
+  {
+    "id": "VIII.4.5.2.6",
+    "beinhaltet": "JA",
+    "beschreibung": "Individuelles, orales Erkrankungsrisiko, Risiko für das fortschreiten oraler Erkrankungen"
+  },
+  {
+    "id": "VIII.4.5.7",
+    "beinhaltet": "JA",
+    "beschreibung": "Behinderung und Gesundheit"
+  }
+]
