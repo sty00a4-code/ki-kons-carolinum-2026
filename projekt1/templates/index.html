@@ -14,13 +14,20 @@
             <h1>Lernziel/Prüfziel Vorlesungsabgleich</h1>
             {% if eingabefehler %}<div class="meldung fehler">{{ eingabefehler }}</div>{% endif %}
             {% if not stand.laeuft %}
+                {% macro eintrag(wert, text) %}
+                    <li>
+                        <input type="hidden" name="ziele" value="{{ wert }}">
+                        <span>{{ text }}</span>
+                        <button type="button" class="hell">Entfernen</button>
+                    </li>
+                {% endmacro %}
                 <form method="post" enctype="multipart/form-data" class="card">
                     <label>
                         Wählen Sie eine Option aus:
                         <select name="auswahl" id="auswahl">
-                            {% for wert, name in optionen.items() %}
+                            {% for wert, angaben in vergleiche.items() %}
                                 <option value="{{ wert }}"
-                                        {% if wert == auswahl %}selected{% endif %}>{{ name }}</option>
+                                        {% if wert == auswahl %}selected{% endif %}>{{ angaben.option }}</option>
                             {% endfor %}
                         </select>
                     </label>
@@ -28,62 +35,118 @@
                         Laden Sie Ihre Vorlesung als PDF hoch. Laden Sie dabei bitte nur ein Kapitel hoch:
                         <input type="file" name="vorlesung" accept="application/pdf" required>
                     </label>
-                    <label id="pruefziele-feld" hidden>
-                        Laden Sie Ihre Prüfziele als PDF hoch. Laden Sie dabei bitte nur ein Kapitel hoch:
-                        <input type="file"
-                               name="pruefziele"
-                               id="pruefziele"
-                               accept="application/pdf">
+                    {% if auswahl == "pruefziele" %}
+                        <label>
+                            Laden Sie Ihre Prüfziele als PDF hoch. Laden Sie dabei bitte nur ein Kapitel hoch:
+                            <input type="file" name="pruefziele" accept="application/pdf">
+                            <small class="hilfe">Ohne Datei gelten die Prüfziele aus pruefziele.json.</small>
+                        </label>
+                    {% endif %}
+                    <hr>
+                    <label for="ziele">Nur bestimmte {{ vergleich.mehrzahl }} vergleichen:</label>
+                    <div class="zeile">
+                        <select id="ziele">
+                            <option value="">{{ vergleich.einzahl }} auswählen</option>
+                            {% for ziel in alle %}
+                                <option value="{{ ziel["id"] }}"
+                                        title="{{ ziel["beschreibung"] }}"
+                                        {% if ziel in gewaehlt %}disabled{% endif %}>
+                                    {{ ziel["id"] }} {{ ziel["beschreibung"]|truncate(100) }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="hell" id="hinzufuegen">Hinzufügen</button>
+                    </div>
+                    <small class="hilfe">Ohne Auswahl werden alle {{ alle|length }} {{ vergleich.mehrzahl }} verglichen.</small>
+                    <ul class="liste" id="gewaehlt">
+                        {% for ziel in gewaehlt %}{{ eintrag(ziel["id"], ziel["id"] ~ " " ~ ziel["beschreibung"]) }}{% endfor %}
+                    </ul>
+                    <template id="ziel-vorlage">
+                        {{ eintrag('', '') }}
+                    </template>
+                    <label>
+                        Nur bestimmte Folien prüfen:
+                        <input type="text"
+                               name="folien"
+                               value="{{ request.form.get('folien', '') }}"
+                               placeholder="zum Beispiel 1-10, 15"
+                               pattern="\s*\d+\s*(-\s*\d+\s*)?(,\s*\d+\s*(-\s*\d+\s*)?)*"
+                               title="Zahlen oder Bereiche, zum Beispiel 1-10, 15">
+                        <small class="hilfe">Ohne Angabe werden alle Folien geprüft.</small>
                     </label>
+                    <fieldset>
+                        <legend>Eigenen Inhalt zu Folien hinzufügen:</legend>
+                        <small class="hilfe">Tragen Sie ein, was Sie zu einer Folie zusätzlich vortragen. Ohne Foliennummer gilt der Text für die ganze Vorlesung.</small>
+                        <div id="ergaenzungen">
+                            {% for folie, text in notizen %}
+                                <div class="ergaenzung">
+                                    <label>
+                                        Folie
+                                        <input type="number" name="notiz_folie" min="1" value="{{ folie }}">
+                                    </label>
+                                    <label>
+                                        Inhalt
+                                        <textarea name="notiz_text" rows="2">{{ text }}</textarea>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <button type="button" class="hell" id="weitere">Weitere Folie</button>
+                    </fieldset>
                     <hr>
                     <button type="submit">Vergleich starten...</button>
                 </form>
             {% endif %}
-            {% for ordner, name in stand.gespeichert %}
-                <div class="meldung">
-                    Erfolgreich gespeichert im Ordner 'projekt1/{{ ordner }}': <strong>{{ name }}</strong>
-                </div>
-            {% endfor %}
-            {% if stand.hinweis %}<div class="meldung hinweis">{{ stand.hinweis }}</div>{% endif %}
-            {% if stand.laeuft %}
-                <div class="card" id="laeuft">
-                    <p>Der Vergleich läuft. Je nach Anzahl der Folien dauert das einige Minuten.</p>
-                    <p class="muted">Das Ergebnis erscheint hier, sobald es fertig ist. Den Fortschritt zeigt das Terminal.</p>
-                </div>
-            {% elif stand.fehler %}
-                <div class="meldung fehler">Der Vergleich ist abgebrochen: {{ stand.fehler }}</div>
-            {% elif ziele %}
-                <div class="kopfzeile">
-                    <h2>Ergebnis des letzten Vergleichs</h2>
-                    <a class="btn" href="{{ url_for('excel') }}">Excel herunterladen</a>
-                </div>
-                <div class="card">
-                    <h3>Lernziele in der Vorlesung</h3>
-                    <p class="muted">
-                        {{ ziele|selectattr('beinhaltet', 'equalto', 'JA')|list|length }} von {{ ziele|length }} Lernzielen sind in der Vorlesung enthalten.
-                    </p>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Lernziel</th>
-                                <th>Enthalten</th>
-                                <th>Beschreibung</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for ziel in ziele %}
+            <section id="ergebnis">
+                {% for ordner, name in stand.gespeichert %}
+                    <div class="meldung">
+                        Erfolgreich gespeichert im Ordner 'projekt1/{{ ordner }}': <strong>{{ name }}</strong>
+                    </div>
+                {% endfor %}
+                {% if stand.hinweis %}<div class="meldung hinweis">{{ stand.hinweis }}</div>{% endif %}
+                {% if stand.laeuft %}
+                    <div class="card" id="laeuft">
+                        <p>Der Vergleich läuft. Je nach Anzahl der Folien dauert das einige Minuten.</p>
+                        <progress id="balken"
+                                  {% if fortschritt.folien %}max="{{ fortschritt.folien }}" value="{{ fortschritt.fertig }}"{% endif %}></progress>
+                        <p id="schritt">{{ fortschritt.schritt }}</p>
+                        <p class="muted">Das Ergebnis erscheint hier, sobald es fertig ist.</p>
+                    </div>
+                {% elif stand.fehler %}
+                    <div class="meldung fehler">Der Vergleich ist abgebrochen: {{ stand.fehler }}</div>
+                {% elif ergebnis %}
+                    <div class="kopfzeile">
+                        <h2>Ergebnis des letzten Vergleichs</h2>
+                        <a class="btn" href="{{ url_for('excel', auswahl=auswahl) }}">Excel herunterladen</a>
+                    </div>
+                    <div class="card">
+                        <h3>{{ vergleich.mehrzahl }} in der Vorlesung</h3>
+                        <p class="muted">
+                            {{ ergebnis|selectattr('beinhaltet', 'equalto', 'JA')|list|length }} von {{ ergebnis|length }} sind in der Vorlesung enthalten.
+                        </p>
+                        <table>
+                            <thead>
                                 <tr>
-                                    <td class="nummer">{{ ziel["id"] }}</td>
-                                    <td>
-                                        <span class="antwort{% if ziel["beinhaltet"] == "JA" %} ja{% elif ziel["beinhaltet"] == "NEIN" %} nein{% endif %}">{{ ziel["beinhaltet"] or "keine Antwort" }}</span>
-                                    </td>
-                                    <td>{{ ziel["beschreibung"] }}</td>
+                                    <th>{{ vergleich.einzahl }}</th>
+                                    <th>Enthalten</th>
+                                    <th>Beschreibung</th>
                                 </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
+                            </thead>
+                            <tbody>
+                                {% for ziel in ergebnis %}
+                                    <tr>
+                                        <td class="nummer">{{ ziel["id"] }}</td>
+                                        <td>
+                                            <span class="antwort{% if ziel["beinhaltet"] == "JA" %} ja{% elif ziel["beinhaltet"] == "NEIN" %} nein{% endif %}">{{ ziel["beinhaltet"] or "keine Antwort" }}</span>
+                                        </td>
+                                        <td>{{ ziel["beschreibung"] }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
         </main>
         <script src="{{ url_for('static', filename='seite.js') }}"></script>
     </body>
