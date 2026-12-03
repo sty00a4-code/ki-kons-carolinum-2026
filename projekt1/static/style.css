@@ -95,7 +95,8 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   padding: 9px 10px;
   margin-top: 4px;
@@ -104,6 +105,11 @@ select {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
 }
 
 input[type="file"] {
@@ -150,6 +156,94 @@ button,
 button:hover,
 .btn:hover {
   background: var(--brand-d);
+}
+
+/* Heller Knopf für Schritte innerhalb des Formulars */
+button.hell {
+  background: #eef1fb;
+  color: var(--brand-d);
+}
+
+button.hell:hover {
+  background: #e0e5f7;
+}
+
+/* Erläuterung unter einem Feld */
+.hilfe {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+fieldset {
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+/* Auswahl eines Ziels mit dem Knopf zum Hinzufügen */
+.zeile {
+  display: flex;
+  gap: 12px;
+  margin-top: -8px;
+}
+
+.zeile select {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.zeile button {
+  white-space: nowrap;
+}
+
+/* Liste der Ziele, die verglichen werden */
+.liste {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.liste li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.liste button {
+  padding: 4px 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Eigener Inhalt: Foliennummer und Text nebeneinander */
+.ergaenzung {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+
+/* Fortschritt des laufenden Vergleichs */
+progress {
+  display: block;
+  width: 100%;
+  height: 14px;
+  accent-color: var(--brand);
+}
+
+/* Meldungen und Ergebnis des letzten Vergleichs, mit Abstand zum Rand des Fensters */
+section {
+  scroll-margin-top: 16px;
 }
 
 .meldung {
