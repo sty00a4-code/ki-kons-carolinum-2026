@@ -12,6 +12,7 @@ from ..pagination import Page, fetch_page, order_clause, page_params
 from ..schemas import TreatmentCaseIn, TreatmentCaseOut, TreatmentCaseUpdate
 from ..security import User, any_user, ensure_student_access, require_roles, scoped_student_id
 from ..semester import SEMESTER_PATTERN
+from ..services import progress
 
 # Erfassen, korrigieren, löschen: Lehrende und Admins.
 _writer = require_roles("teacher", "admin")
@@ -34,7 +35,8 @@ _SELECT = """
         tc.actual_duration_min,
         tc.setting,
         tc.treatment_date,
-        tc.notes
+        tc.notes,
+        tc.points
     from treatment_cases as tc
     left join classes as cl on tc.class_id = cl.id
     left join categories as c on cl.category_id = c.id
@@ -177,23 +179,30 @@ def create_treatment_case(
     Wird patient_case_id mitgeschickt, gilt der referenzierte geplante Fall
     (patient_cases) ab sofort als behandelt - sichtbar über
     GET /patients/{patient_id}/cases (Feld treated) und
-    GET /treatment-cases?patient_id=... für die volle Historie."""
+    GET /treatment-cases?patient_id=... für die volle Historie.
+
+    Die Behandlung zählt sofort in students_classes (1 Fall, `points` Punkte;
+    ohne Angabe der Mittelwert des geplanten Falls, sonst 0)."""
     resolved_patient_id = _check_references(payload, db)
     insert = text(
         """
         insert into treatment_cases
             (student_id, class_id, case_category_id, patient_id, patient_case_id,
              semester, difficulty, expected_duration_min, actual_duration_min,
-             setting, treatment_date, notes)
+             setting, treatment_date, notes, points)
         values
             (:student_id, :class_id, :case_category_id, :patient_id, :patient_case_id,
              :semester, :difficulty, :expected_duration_min, :actual_duration_min,
-             :setting, :treatment_date, :notes)
+             :setting, :treatment_date, :notes, :points)
         """
     )
-    values = {**payload.model_dump(), "patient_id": resolved_patient_id}
+    points = payload.points
+    if points is None:
+        points = progress.default_points(db, payload.patient_case_id)
+    values = {**payload.model_dump(), "patient_id": resolved_patient_id, "points": points}
     result = db.execute(insert, values)
     new_id = result.lastrowid
+    progress.apply_case(db, values, +1)
     audit.record(db, user, "create", "treatment_case", new_id, after=values)
     db.commit()
     return _load_case(new_id, db)
@@ -202,7 +211,7 @@ def create_treatment_case(
 _COLUMNS = (
     "student_id, class_id, case_category_id, patient_id, patient_case_id, "
     "semester, difficulty, expected_duration_min, actual_duration_min, "
-    "setting, treatment_date, notes"
+    "setting, treatment_date, notes, points"
 )
 
 
@@ -256,6 +265,17 @@ def update_treatment_case(
     if "patient_id" in changes or "patient_case_id" in changes:
         changes["patient_id"] = resolved_patient_id
 
+    if "class_id" in changes and changes["class_id"] != existing["class_id"]:
+        graded = db.execute(
+            text("select count(*) from case_assessments where treatment_case_id = :id"),
+            {"id": case_id},
+        ).scalar()
+        if graded:
+            raise HTTPException(
+                status_code=409,
+                detail="Die Klasse lässt sich nicht ändern, solange Bewertungen existieren",
+            )
+
     set_clause = ", ".join(f"{field} = :{field}" for field in changes)
     db.execute(
         text(f"update treatment_cases set {set_clause} where id = :case_id"),
@@ -269,6 +289,11 @@ def update_treatment_case(
         .mappings()
         .first()
     )
+    # Klassenpunkte: alte Version zurück-, neue einbuchen; Kompetenzen neu ableiten.
+    progress.apply_case(db, existing, -1)
+    progress.apply_case(db, after, +1)
+    for sid in {existing["student_id"], after["student_id"]}:
+        progress.rederive_competencies(db, sid)
     audit.record(
         db, user, "update", "treatment_case", case_id, before=existing, after=after
     )
@@ -287,7 +312,8 @@ def delete_treatment_case(
     der Datensatz bleibt mit deleted_at/deleted_by/deletion_reason erhalten und
     ist im Audit-Log nachvollziehbar, taucht aber in keiner Abfrage mehr auf.
     Der verknüpfte geplante Fall gilt danach wieder als offen. Optional
-    ?reason= als Begründung. 409, wenn Bewertungen oder erworbene Kompetenzen
+    ?reason= als Begründung. Die Punkte werden aus students_classes
+    zurückgebucht. 409, wenn Bewertungen oder erworbene Kompetenzen
     auf die Behandlung verweisen."""
     _load_case(case_id, db)
     for table, column, label in (
@@ -310,6 +336,7 @@ def delete_treatment_case(
         .mappings()
         .first()
     )
+    progress.apply_case(db, before, -1)
     db.execute(
         text(
             """

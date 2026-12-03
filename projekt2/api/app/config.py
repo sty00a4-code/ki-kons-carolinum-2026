@@ -12,6 +12,10 @@ PROJEKT2_CORS_ORIGINS    kommagetrennte Liste erlaubter UI-Origins
 PROJEKT2_AUTO_MIGRATE    1/0, Standard: an in development, aus in production
 PROJEKT2_DOCS            1/0, Swagger-UI, Standard: an in development, aus in production
 PROJEKT2_DB              Pfad der SQLite-Datei (siehe database.py)
+PROJEKT2_COMPETENCY_THRESHOLD  Anteil der gewichteten Bewertungspunkte (0 bis 1),
+                         ab dem eine Behandlung als bestanden gilt, Standard 0.6
+PROJEKT2_REQUIRE_PSEUDONYMS  1/0, Patienten nur mit Pseudonym, kein Klarname;
+                         Standard: aus in development, an in production
 """
 
 import os
@@ -69,6 +73,18 @@ def auto_migrate() -> bool:
 
 def docs_enabled() -> bool:
     return _flag("PROJEKT2_DOCS", default=not is_production())
+
+
+def competency_threshold() -> float:
+    try:
+        value = float(_get("PROJEKT2_COMPETENCY_THRESHOLD", "0.6") or "0.6")
+    except ValueError:
+        return 0.6
+    return min(1.0, max(0.0, value))
+
+
+def require_pseudonyms() -> bool:
+    return _flag("PROJEKT2_REQUIRE_PSEUDONYMS", default=is_production())
 
 
 def validate_startup_config() -> list[str]:

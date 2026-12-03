@@ -63,6 +63,15 @@ def problem_response(
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    # detail darf ein dict {"message": str, "errors": [...]} sein (z.B. Import).
+    if isinstance(exc.detail, dict) and "message" in exc.detail:
+        return problem_response(
+            request,
+            exc.status_code,
+            str(exc.detail["message"]),
+            errors=exc.detail.get("errors"),
+            headers=exc.headers,
+        )
     detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
     return problem_response(request, exc.status_code, detail, headers=exc.headers)
 

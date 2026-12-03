@@ -34,6 +34,7 @@ UI  <- HTTP/JSON ->  API  <- SQLAlchemy ->  DB
   - [/treatment-cases](#treatment-cases)
   - [/osce](#osce)
   - [/analysis](#analysis)
+  - [Kompetenzen, Bewertung, Import, Datenschutz](#kompetenzen-bewertung-import-datenschutz)
 - [Der Matching-Algorithmus](#der-matching-algorithmus-assignment_servicepy)
 - [Bekannte Lücken / offene Punkte](#bekannte-lücken--offene-punkte)
 - [Typische Stolpersteine](#typische-stolpersteine)
@@ -83,7 +84,7 @@ api/
     ├── config.py                  Umgebungsvariablen, Startprüfung (fail closed in Produktion)
     ├── database.py                SQLAlchemy-Engine + get_db()-Dependency (eine Session pro Request)
     ├── migrations.py              nummerierte Schema-Migrationen (ersetzt schema_updates.py/ensure_schema)
-    ├── cli.py                     python -m app.cli migrate | status | create-user | list-users
+    ├── cli.py                     python -m app.cli migrate | status | create-user | list-users | import-csv | pseudonymize-patients
     ├── schemas.py                 Pydantic-Modelle für Requests/Responses
     ├── security.py                JWT, get_current_user, require_roles, Zugriff auf eigene Daten
     ├── passwords.py               scrypt-Hashing; throttle.py: Login-Bremse
@@ -100,13 +101,19 @@ api/
     │   ├── patients.py            /patients - Patientenfälle, Behandlungsstand
     │   ├── assignments.py         /assignments, Zuordnung Patient zu Studierendem
     │   ├── treatment_cases.py     /treatment-cases - lesen, anlegen, korrigieren, löschen
+    │   ├── competencies.py        /competencies - Kompetenzkatalog (Klassen-Zuordnung und Kriterien in classes.py)
+    │   ├── assessments.py         Bewertungen je Behandlung, erworbene Kompetenzen je Student
+    │   ├── imports.py             /import - Massenimport Leistungspunkte, Patienten
+    │   ├── privacy.py             DSGVO: Export, Anonymisieren, Löschen eines Studierenden
     │   ├── osce.py                /osce - OSCE-Ergebnisse
     │   ├── analysis.py            /analysis - asynchrone Jobs, Patienten-Matching
     │   ├── auth.py                /auth/login, /me
     │   ├── users.py               /users (Admin)
     │   └── audit_log.py           /audit-log (Admin)
     └── services/
-        └── assignment_service.py  Matching-Logik (Studenten-Defizite ↔ Patienten-Beiträge), von analysis.py aufgerufen
+        ├── assignment_service.py  Matching-Logik (Studenten-Defizite ↔ Patienten-Beiträge), von analysis.py aufgerufen
+        ├── progress.py            Behandlungspunkte → students_classes, Bewertung → erworbene Kompetenzen
+        └── importer.py            Massenimport (alles oder nichts), von imports.py und cli.py genutzt
 ```
 
 Router enthalten nur HTTP-Handling (Pfad, Query-Parameter, Response-Model).
@@ -306,6 +313,8 @@ weiter synchron, liefert aber `completed`/`failed` statt `done`.
 | `PROJEKT2_AUTO_MIGRATE` | `1`/`0`, Standard: an in Entwicklung, aus in Produktion |
 | `PROJEKT2_DOCS` | `1`/`0`: Swagger-UI, Standard: an in Entwicklung, aus in Produktion |
 | `PROJEKT2_DB` | Pfad der SQLite-Datei |
+| `PROJEKT2_COMPETENCY_THRESHOLD` | Anteil (0 bis 1) der gewichteten Bewertungspunkte, ab dem eine Behandlung als bestanden gilt, Standard `0.6` |
+| `PROJEKT2_REQUIRE_PSEUDONYMS` | `1`/`0`: Patienten nur mit Pseudonym, Klarnamen werden mit 422 abgelehnt. Standard: aus in Entwicklung, an in Produktion |
 
 ## Endpunkte
 
@@ -603,6 +612,77 @@ curl "http://localhost:8000/analysis/students/0/patient-recommendations"
 curl "http://localhost:8000/analysis/patient-matching"
 ```
 
+### Kompetenzen, Bewertung, Import, Datenschutz
+
+Datenpfad: **Behandlung → Bewertung → erworbene Kompetenz** und **Behandlung → Klassenpunkte**.
+Neu in v1, ohne unversionierte Aliase.
+
+**Punkte aus Behandlungen.** Jede erfasste Behandlung (`POST /treatment-cases`) zählt sofort
+1 Fall und `points` Punkte zu `students_classes` (Student × Klasse × Semester). Ohne `points`
+gilt der Mittelwert aus `min_points`/`max_points` des verknüpften geplanten Falls, sonst 0.
+`PATCH` bucht die alte Version zurück und die neue ein, `DELETE` bucht zurück. Importierte
+Zeilen bleiben bestehen, die Behandlungen kommen obendrauf. Für Behandlungen, die vor dieser
+Funktion erfasst wurden, gibt es keine Rückrechnung (sonst Doppelzählung zum Import).
+
+**Kompetenzkatalog** (lesen: alle Angemeldeten, ändern: Admin, alles im Audit-Log)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/competencies?category_id=&class_id=` | Kompetenzen mit `class_ids` |
+| GET/POST/PATCH/DELETE | `/competencies[/{id}]` | `code` ist eindeutig (409); Löschen 409, wenn erworben oder von OSCE-Station genutzt |
+| GET/PUT | `/classes/{id}/competencies` | Welche Kompetenzen die Klasse übt; PUT ersetzt die Liste |
+| GET/POST | `/classes/{id}/criteria` | Bewertungskriterien (`criterion`, `max_points` > 0, `weight` > 0) |
+| PATCH/DELETE | `/criteria/{id}` | Löschen 409, solange Bewertungen existieren |
+
+**Bewertung** (Lehrende/Admins; Studierende lesen nur eigene)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/treatment-cases/{id}/assessments` | Bewertungen + `criteria_total/assessed`, `complete`, `score_pct`, `threshold_pct`, `passed` |
+| PUT | `/treatment-cases/{id}/assessments/{criterion_id}` | Ein Kriterium bewerten oder korrigieren (`points_achieved` ≤ `max_points`, Kriterium muss zur Klasse gehören, sonst 422) |
+| PUT | `/treatment-cases/{id}/assessments` | Mehrere auf einmal (`{"items": [...]}`), alles oder nichts |
+| DELETE | `/treatment-cases/{id}/assessments/{criterion_id}` | Bewertung zurücknehmen |
+
+Eine Behandlung gilt als **bestanden**, wenn alle Kriterien der Klasse bewertet sind und
+`Σ(Punkte × Gewicht) / Σ(max_points × Gewicht)` mindestens die Schwelle erreicht. Dann erwirbt der
+Student alle Kompetenzen der Klasse. Die Klasse einer bewerteten Behandlung lässt sich nicht
+ändern (409), und eine bewertete Behandlung nicht löschen.
+
+**Erworbene Kompetenzen**
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/students/{id}/competencies` | Mit Nachweis (`treatment_case` · `osce` · `manual`) und Semester |
+| PUT/DELETE | `/students/{id}/competencies/{competency_id}` | Manuell eintragen/zurücknehmen; abgeleitete Einträge sind 409 |
+| POST | `/students/{id}/competencies/recalculate` | Aus Bewertungen und bestandenen OSCE-Stationen neu ableiten (z.B. nach geänderten Kriterien oder OSCE-Import) |
+
+Abgeleitete Zeilen werden bei jeder Änderung für den Studenten komplett neu berechnet
+(`services/progress.py`); die früheste bestandene Behandlung liefert das Semester.
+
+**Import** (Admin, alles oder nichts)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| POST | `/import/class-points` | `{"rows": [{student_id, class_id, semester, count, points}], "dry_run": false}`; ersetzt vorhandene Zeilen |
+| POST | `/import/patients` | `{"rows": [{pseudonym, age, category}]}`; Pseudonyme eindeutig |
+
+Bei Fehlern 422 mit `errors` je Zeile (`rows.3`), ohne jede Änderung; `dry_run` prüft und zählt nur.
+CSV: `python -m app.cli import-csv class-points|patients DATEI [--dry-run]` (Trennzeichen `,` oder `;`).
+
+**Datenschutz (DSGVO)**
+
+| Methode | Pfad | Wer | Zweck |
+|---|---|---|---|
+| GET | `/students/{id}/export` | Person selbst, Admin | Alle gespeicherten Daten als JSON (Art. 15); Patienten nur als ID |
+| POST | `/students/{id}/anonymize` | Admin | Löscht Konten und `anon_code`, Lerndaten bleiben (Begründung Pflicht) |
+| DELETE | `/students/{id}?reason=` | Admin | Löscht den Studierenden mit allen Daten (Art. 17), endgültig |
+
+Das Audit-Log bleibt erhalten (nur technische IDs, keine Namen). Aufbewahrungsfristen legt die
+Einrichtung fest; automatisch wird nichts gelöscht. Mit `PROJEKT2_REQUIRE_PSEUDONYMS=1` lehnt die
+API Klarnamen bei Patienten ab; bestehende Namen ersetzt
+`python -m app.cli pseudonymize-patients --mapping-out DATEI` durch Pseudonyme (Zuordnung in der
+Datei, getrennt von der Datenbank aufbewahren).
+
 ## Der Matching-Algorithmus (`assignment_service.py`)
 
 Ziel: **Welche Patienten würden welchem Studenten am meisten helfen, ihre
@@ -755,20 +835,15 @@ das Ergebnis; `deficit_points_before`/`deficit_count_before` zeigen die Lücke v
   und, bei Zuordnungen, Historie). Nur Behandlungen sind Soft Delete.
 - **`call_llm_for_insights` nutzt LLM_CLI, sonst Platzhalter.** Job-Ausführung im selben Prozess, siehe
   [Asynchrone Analyse-Jobs](#asynchrone-analyse-jobs).
-- **Matching ist klassen- statt kompetenzbasiert**, weil `competencies` /
-  `class_competencies` leer sind (siehe oben).
+- **Matching ist klassen- statt kompetenzbasiert**, solange der Kompetenzkatalog nicht gepflegt ist.
 - **Matching ist rundenweise optimal, nicht insgesamt.** Der Hungarian-Algorithmus löst jede Runde
   optimal; die Folge der Runden ist es nicht zwingend (siehe [4b](#4b-gesamtzuordnung-suggest_global_matching)).
   Die Empfehlungsliste je Student (`patient-recommendations`) ist nicht-exklusiv und nutzt keine Zuordnung.
-- **Punkte werden nicht automatisch aus Behandlungen berechnet.** Eine
-  erfasste Behandlung (`treatment_cases`) füllt `students_classes` nicht von
-  selbst; die aggregierten Punkte kommen weiterhin aus dem Import. Heute gilt:
-  `students_classes` = importierte Angaben, `treatment_cases` = Ereignisse,
-  `category-progress` = abgeleitet (mit `class_points`/`direct_points` getrennt
-  ausgewiesen). Eine einzige maßgebliche Quelle (Behandlung → Bewertung → Punkte →
-  Fortschritt) ist fachlich noch zu entscheiden. Ob und wie
-  Bewertungen (`case_assessments`) in Klassenpunkte einfließen sollen, ist
-  fachlich noch zu klären.
+- **Behandlungspunkte ohne Rückrechnung.** Neue Behandlungen buchen auf `students_classes`; bereits
+  vorhandene werden nicht nachgebucht (Doppelzählung zum Import). Die Schwelle für "bestanden"
+  (`PROJEKT2_COMPETENCY_THRESHOLD`) und die Regel "alle Kriterien bewertet" sind eine fachliche Annahme,
+  die die Lehrenden bestätigen müssen. Bewertungen fließen nicht in Klassenpunkte ein, nur in Kompetenzen.
+- **Kompetenzdaten sind leer, bis der Katalog gepflegt wird.** Das Matching bleibt klassenbasiert.
 - **`treatment_cases` und `student_osce_results` sind in der Testdatenbank
   leer.** Die zugehörigen Endpunkte sind fertig und funktionieren, liefern
   aber `[]`, bis über die DB oder `POST /treatment-cases` Daten angelegt werden.
@@ -791,7 +866,8 @@ Jeder Test läuft gegen eine frische Kopie einer Datenbank, die aus
 `PROJEKT2_DB` den Datenbankpfad (ohne sie gilt weiter `api/leistungen.db`).
 `tests/test_api.py` deckt die Kernfunktionen ab (Kategorie-Punkte, Behandlungen tracken
 und korrigieren, 409/422, `X-API-Key`); `tests/test_v1.py` Anmeldung und Rollen, Fehlerformat,
-Pagination, Soft Delete, Audit-Log, Zuordnungs-Historie, Jobs und Matching-Version.
+Pagination, Soft Delete, Audit-Log, Zuordnungs-Historie, Jobs und Matching-Version;
+`tests/test_p0.py` Behandlungspunkte, Kompetenzkatalog, Bewertung, Import und Datenschutz.
 
 ## Typische Stolpersteine
 

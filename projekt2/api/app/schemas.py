@@ -278,6 +278,8 @@ class TreatmentCaseOut(BaseModel):
     setting: str | None
     treatment_date: date | None
     notes: str | None
+    # Punkte, die diese Behandlung zu students_classes beiträgt.
+    points: float | None = None
 
 
 class TreatmentCaseIn(BaseModel):
@@ -299,6 +301,9 @@ class TreatmentCaseIn(BaseModel):
     setting: str | None = None
     treatment_date: date | None = None
     notes: str | None = None
+    # Beitrag zu students_classes. Ohne Angabe: Mittelwert aus min/max_points
+    # des verknüpften geplanten Falls, sonst 0 (die Behandlung zählt nur als 1).
+    points: float | None = Field(default=None, ge=0)
 
 
 class TreatmentCaseUpdate(BaseModel):
@@ -318,6 +323,7 @@ class TreatmentCaseUpdate(BaseModel):
     setting: str | None = None
     treatment_date: date | None = None
     notes: str | None = None
+    points: float | None = Field(default=None, ge=0)
 
 
 class TreatmentProgress(BaseModel):
@@ -472,3 +478,172 @@ class JobOut(BaseModel):
     created_at: str | None = None
     started_at: str | None = None
     finished_at: str | None = None
+
+
+# --- Kompetenzkatalog, Bewertung, erworbene Kompetenzen --------------------------------
+
+
+class CompetencyIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    descr: str | None = None
+    category_id: int | None = None
+
+
+class CompetencyUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    code: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    descr: str | None = None
+    category_id: int | None = None
+
+
+class CompetencyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    descr: str | None
+    category_id: int | None
+    category: str | None
+    # Klassen, in denen diese Kompetenz geübt wird (class_competencies).
+    class_ids: list[int] = []
+
+
+class ClassCompetenciesIn(BaseModel):
+    competency_ids: list[int] = Field(max_length=200)
+
+
+class CriterionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    criterion: str = Field(min_length=1, max_length=200)
+    max_points: float = Field(gt=0)
+    weight: float = Field(default=1.0, gt=0)
+
+
+class CriterionUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    criterion: str | None = Field(default=None, min_length=1, max_length=200)
+    max_points: float | None = Field(default=None, gt=0)
+    weight: float | None = Field(default=None, gt=0)
+
+
+class CriterionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    class_id: int
+    criterion: str
+    max_points: float | None
+    weight: float | None
+
+
+class AssessmentIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    points_achieved: float = Field(ge=0)
+    graded_at: date | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class AssessmentItemIn(AssessmentIn):
+    criterion_id: int
+
+
+class AssessmentBulkIn(BaseModel):
+    items: list[AssessmentItemIn] = Field(min_length=1, max_length=100)
+
+
+class AssessmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    treatment_case_id: int
+    criterion_id: int
+    criterion: str
+    max_points: float | None
+    weight: float | None
+    points_achieved: float | None
+    graded_by: str | None
+    graded_at: date | None
+    notes: str | None
+
+
+class AssessmentSummary(BaseModel):
+    """Bewertungen einer Behandlung samt Ergebnis. score_pct ist der gewichtete
+    Anteil der erreichten Punkte, passed gilt erst, wenn alle Kriterien der
+    Klasse bewertet sind und score_pct die Schwelle erreicht."""
+
+    treatment_case_id: int
+    class_id: int | None
+    items: list[AssessmentOut]
+    criteria_total: int
+    criteria_assessed: int
+    complete: bool
+    score_pct: float | None
+    threshold_pct: float
+    passed: bool
+
+
+class StudentCompetencyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    competency_id: int
+    code: str
+    name: str
+    category: str | None
+    semester_achieved: str | None
+    # treatment_case | osce | manual
+    evidence_type: str | None
+    treatment_case_id: int | None
+    osce_result_id: int | None
+
+
+class ManualCompetencyIn(BaseModel):
+    semester_achieved: Semester
+
+
+# --- Import ----------------------------------------------------------------------------
+
+
+class ClassPointsRow(BaseModel):
+    student_id: int
+    class_id: int
+    semester: Semester
+    count: int = Field(default=1, ge=0)
+    points: float = Field(default=0, ge=0)
+
+
+class ClassPointsImport(BaseModel):
+    rows: list[ClassPointsRow] = Field(min_length=1, max_length=5000)
+    dry_run: bool = False
+
+
+class PatientsImport(BaseModel):
+    rows: list[PatientIn] = Field(min_length=1, max_length=5000)
+    dry_run: bool = False
+
+
+class ImportResult(BaseModel):
+    dry_run: bool
+    created: int
+    updated: int
+
+
+# --- Datenschutz -----------------------------------------------------------------------
+
+
+class AnonymizeIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class ErasureResult(BaseModel):
+    student_id: int
+    mode: Literal["anonymized", "deleted"]
+    removed: dict[str, int]

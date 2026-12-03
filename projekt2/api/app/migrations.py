@@ -212,6 +212,25 @@ def _m5_unique_student_login(conn) -> None:
     )
 
 
+# --- 6: Behandlungspunkte, eindeutige Bewertung je Kriterium --------------------------
+
+
+def _m6_points_and_assessments(conn) -> None:
+    # Punkte, die eine Behandlung zu students_classes beiträgt (siehe
+    # services/progress.py). Null = nie gesetzt, zählt als 0 Punkte.
+    _add_columns(conn, [("treatment_cases", "points", "decimal")])
+    _statements(
+        conn,
+        [
+            # Ein Kriterium wird je Behandlung höchstens einmal bewertet.
+            "create unique index if not exists idx_case_assessments_unique "
+            "on case_assessments (treatment_case_id, criterion_id)",
+            "create index if not exists idx_assessment_criteria_class "
+            "on assessment_criteria (class_id)",
+        ],
+    )
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -225,6 +244,7 @@ MIGRATIONS: list[Migration] = [
     Migration(3, "soft delete und Zuordnungs-Historie", _m3_history_and_soft_delete),
     Migration(4, "analysis_jobs", _m4_analysis_jobs),
     Migration(5, "eindeutige student_id je Benutzer", _m5_unique_student_login),
+    Migration(6, "Behandlungspunkte, eindeutige Bewertungen", _m6_points_and_assessments),
 ]
 
 

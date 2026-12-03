@@ -20,13 +20,17 @@ from .migrations import migrate, pending_migrations
 from .repositories import jobs
 from .routers import (
     analysis,
+    assessments,
     assignments,
     audit_log,
     auth,
     categories,
     classes,
+    competencies,
+    imports,
     osce,
     patients,
+    privacy,
     semesters,
     students,
     treatment_cases,
@@ -141,13 +145,22 @@ _ROUTERS = [
     osce.router,
     analysis.router,
 ]
+# Neu seit v1: nur unter /api/v1, ohne veraltete Aliase.
+_V1_ONLY = [
+    classes.criteria_router,
+    competencies.router,
+    assessments.router,
+    assessments.student_router,
+    privacy.router,
+]
 
 v1 = APIRouter(prefix="/api/v1")
 v1.include_router(auth.router)  # Login ist offen, /me prüft selbst
-for router in _ROUTERS:
+for router in _ROUTERS + _V1_ONLY:
     v1.include_router(router, dependencies=_PROTECTED)
 v1.include_router(users.router, dependencies=_PROTECTED)
 v1.include_router(audit_log.router, dependencies=_PROTECTED)
+v1.include_router(imports.router, dependencies=_PROTECTED)
 
 
 @v1.get("/health", tags=["health"])

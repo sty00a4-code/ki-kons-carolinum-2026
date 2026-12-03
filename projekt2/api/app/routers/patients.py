@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, config
 from ..database import get_db
 from ..pagination import Page, fetch_page, order_clause, page_params
 from ..schemas import (
@@ -334,12 +334,27 @@ def _load_case(patient_id: int, case_id: int, db: Session) -> PatientCaseOut:
     return PatientCaseOut.model_validate(row)
 
 
+def pseudonym_policy_problem(name: str | None, pseudonym: str | None) -> str | None:
+    """Fehlertext, wenn die Datenschutz-Vorgabe (PROJEKT2_REQUIRE_PSEUDONYMS)
+    verletzt wäre: nur Pseudonym, kein Klarname. Sonst None."""
+    if not config.require_pseudonyms():
+        return None
+    if name is not None:
+        return "Klarnamen sind deaktiviert (PROJEKT2_REQUIRE_PSEUDONYMS): nur pseudonym"
+    if pseudonym is None:
+        return "pseudonym ist Pflicht (PROJEKT2_REQUIRE_PSEUDONYMS)"
+    return None
+
+
 @router.post("", response_model=PatientDetail, status_code=201)
 def create_patient(
     payload: PatientIn,
     user: User = Depends(admin_only),
     db: Session = Depends(get_db),
 ):
+    problem = pseudonym_policy_problem(payload.name, payload.pseudonym)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
     _check_pseudonym(payload.pseudonym, None, db)
     insert = text(
         """
@@ -382,6 +397,10 @@ def update_patient(
         raise HTTPException(
             status_code=422, detail="pseudonym oder name muss gesetzt bleiben"
         )
+    if "name" in changes or "pseudonym" in changes:
+        problem = pseudonym_policy_problem(changes.get("name"), merged["pseudonym"])
+        if problem:
+            raise HTTPException(status_code=422, detail=problem)
     _check_pseudonym(changes.get("pseudonym"), patient_id, db)
     if changes:
         set_clause = ", ".join(f"{field} = :{field}" for field in changes)
