@@ -374,8 +374,14 @@ Gesamtbeurteilung, die sich nicht sauber einer einzelnen Klasse zuordnen lässt.
 Diese Punkte landen in einer eigenen Tabelle (`students_categories`) und
 werden von `/students/{id}/category-progress` **zusätzlich** zu den über
 Klassen erreichten Punkten gezählt (siehe [/students](#students)). Die
-Matching-Logik unter [/analysis](#analysis) bleibt davon unberührt, da sie
-ausschließlich auf `classes.min_points`/`min_count` arbeitet.
+Matching-Logik unter [/analysis](#analysis) rechnet genauso: das offene Soll
+einer Kategorie ist `categories.min_points` minus Klassenpunkte minus direkt
+vergebene Punkte.
+
+Weil beide Quellen addiert werden, darf jeder Punkt nur an **einer** Stelle
+stehen. Eine Summe, die schon in einer Sammelklasse liegt (`Festsitzend
+gesamt`, `Herausnehmbar gesamt`), darf nicht zusätzlich direkt an der
+Kategorie eingetragen werden, sonst zählt sie doppelt.
 
 `PUT`-Body (`CategoryPointsIn`):
 ```json
@@ -688,7 +694,7 @@ Datei, getrennt von der Datenbank aufbewahren).
 Ziel: **Welche Patienten würden welchem Studenten am meisten helfen, ihre
 offenen Anforderungen aus dem Leistungskatalog zu erfüllen**.
 
-### 1. Defizite pro Student ermitteln (`find_missing_classes`)
+### 1. Defizite pro Student ermitteln (`find_missing_classes`, `find_missing_categories`)
 
 Für jede Klasse mit definiertem `min_points` und/oder `min_count` wird
 verglichen, was der Student **kumuliert über alle Semester** in
@@ -701,6 +707,18 @@ deficit_count  = max(0, min_count  - erreichte_anzahl)
 
 Klassen ganz ohne Vorgabe (`min_points` und `min_count` beide `null`)
 zählen nie als Defizit, denn dafür gibt es schlicht keine Anforderung.
+
+Zusätzlich wird je Kategorie mit `categories.min_points` das offene Soll der
+Oberkategorie berechnet (`find_missing_categories`):
+
+```
+deficit_points = max(0, min_points - klassenpunkte_der_kategorie - direkte_punkte)
+```
+
+`direkte_punkte` sind die Einträge aus `students_categories`. Für das
+Bestehen zählen die Gesamtpunkte der Oberkategorie; Klassen ohne eigenes
+Soll (z.B. die gesamte Prothetik) kommen nur über dieses Kategorie-Defizit
+ins Matching.
 
 > **Hinweis zur Kompetenz- vs. Klassen-Ebene:** Im ursprünglichen
 > API-Outline (Haupt-README) war `find_missing_competencies` vorgesehen,
@@ -726,10 +744,24 @@ Für einen konkreten Studenten × Patient wird pro gemeinsamer Klasse der
 **gedeckelte** Beitrag berechnet:
 
 ```
-covered_points = min(avg_points * case_count, deficit_points)
+class_points   = min(avg_points * case_count, deficit_points)
 covered_count  = min(case_count, deficit_count)
+```
+
+Diese Punkte mindern zugleich das offene Soll der Kategorie. Was danach von
+der Kategorie noch offen ist, wird mit den übrigen Punkten des Patienten in
+dieser Kategorie aufgefüllt, auch aus Klassen ohne eigenes Soll:
+
+```
+extra          = min(avg_points * case_count - class_points, rest_der_kategorie)
+covered_points = class_points + extra
 score += covered_points + covered_count
 ```
+
+Ein Punkt, der Klasse und Kategorie zugleich bedient, geht so nur einmal in
+den Score ein. `covered_category_points` in `matched_classes` nennt den
+Anteil, der auf das Kategorie-Soll angerechnet wurde, `category_deficit_before`
+das offene Soll der Kategorie vor diesem Patienten.
 
 Die Deckelung (immer `min(..., deficit)`) ist bewusst so gewählt, dass ein
 Patient mit einem einzigen, weit überschüssigen Fall (z.B. 20 Punkte, obwohl

@@ -355,3 +355,158 @@ def test_write_endpoints_require_key_when_configured(client, monkeypatch):
         client.put(url, json=body, headers={"X-API-Key": "geheim"}).status_code == 200
     )
     assert client.get("/categories").status_code == 200
+
+
+# ------------------------------ Patienten-Matching ------------------------------
+
+
+def _open_category(client, db_session, student_id=None):
+    """Erster Student mit offenem Kategorie-Soll samt Kategorie-Defizit."""
+    from app.services.assignment_service import find_missing_categories
+
+    students = [student_id] if student_id is not None else range(5)
+    for sid in students:
+        deficits = find_missing_categories(sid, db_session)
+        if deficits:
+            return sid, deficits[0]
+    raise AssertionError("Testdaten: kein Student mit offenem Kategorie-Soll")
+
+
+def test_matching_recommends_patients_for_open_category(client, db_session):
+    sid, deficit = _open_category(client, db_session)
+    recommendations = client.get(
+        f"/analysis/students/{sid}/patient-recommendations?limit=50"
+    ).json()
+    covered = sum(
+        m["covered_category_points"]
+        for r in recommendations
+        for m in r["matched_classes"]
+        if m["category_id"] == deficit.category_id
+    )
+    assert covered > 0
+
+
+def test_direct_category_points_close_the_category_deficit(client, db_session):
+    from app.services.assignment_service import find_missing_categories
+
+    sid, deficit = _open_category(client, db_session)
+    client.put(
+        f"/categories/{deficit.category_id}/points",
+        json={
+            "student_id": sid,
+            "semester": "2026SoSe",
+            "points": deficit.deficit_points,
+        },
+    )
+    db_session.expire_all()
+    open_ids = {d.category_id for d in find_missing_categories(sid, db_session)}
+    assert deficit.category_id not in open_ids
+
+    recommendations = client.get(
+        f"/analysis/students/{sid}/patient-recommendations?limit=50"
+    ).json()
+    assert all(
+        m["covered_category_points"] == 0
+        for r in recommendations
+        for m in r["matched_classes"]
+        if m["category_id"] == deficit.category_id
+    )
+
+
+def test_score_counts_a_point_once_for_class_and_category():
+    from app.services.assignment_service import (
+        CategoryDeficit,
+        ClassDeficit,
+        PatientContribution,
+        score_patient_for_deficits,
+    )
+
+    contribution = PatientContribution(
+        patient_id=1,
+        patient_name="P",
+        class_id=7,
+        class_name="Klasse",
+        category_id=3,
+        category="Kategorie",
+        avg_points=5.0,
+        case_count=2,
+    )
+    class_deficit = ClassDeficit(
+        class_id=7,
+        class_name="Klasse",
+        category_id=3,
+        category="Kategorie",
+        min_points=3,
+        min_count=1,
+        achieved_points=0,
+        achieved_count=0,
+        deficit_points=3.0,
+        deficit_count=1,
+    )
+    category_deficit = CategoryDeficit(
+        category_id=3,
+        category="Kategorie",
+        min_points=20,
+        achieved_points=0,
+        deficit_points=20.0,
+    )
+
+    score, matched = score_patient_for_deficits(
+        [contribution], [class_deficit], [category_deficit]
+    )
+    # 10 Punkte für die Kategorie (3 davon auch für die Klasse) + 1 Fall
+    assert score == 11.0
+    assert matched[0]["covered_points"] == 10.0
+    assert matched[0]["covered_category_points"] == 10.0
+
+    score, matched = score_patient_for_deficits([contribution], [class_deficit])
+    assert score == 4.0
+
+    # Zwei Klassen mit eigenem Soll in einer Kategorie mit kleinem Rest:
+    # die Punkte für die Klassen decken die Kategorie schon mit ab.
+    other = PatientContribution(
+        patient_id=1,
+        patient_name="P",
+        class_id=8,
+        class_name="Andere",
+        category_id=3,
+        category="Kategorie",
+        avg_points=4.0,
+        case_count=1,
+    )
+    other_deficit = ClassDeficit(
+        class_id=8,
+        class_name="Andere",
+        category_id=3,
+        category="Kategorie",
+        min_points=4,
+        min_count=None,
+        achieved_points=0,
+        achieved_count=0,
+        deficit_points=4.0,
+        deficit_count=0,
+    )
+    category_deficit.deficit_points = 5.0
+    score, matched = score_patient_for_deficits(
+        [contribution, other], [class_deficit, other_deficit], [category_deficit]
+    )
+    assert score == 8.0  # 3 + 4 Punkte für die Klassen, 1 Fall
+    assert sum(m["covered_category_points"] for m in matched) == 5.0
+
+
+def test_global_matching_does_not_overfill_a_category(client, db_session):
+    from app.services.assignment_service import find_missing_categories
+
+    before = {
+        (sid, d.category_id): d.deficit_points
+        for sid in range(5)
+        for d in find_missing_categories(sid, db_session)
+    }
+    covered: dict[tuple[int, int], float] = {}
+    for a in client.get("/analysis/patient-matching").json()["assignments"]:
+        for m in a["matched_classes"]:
+            key = (a["student_id"], m["category_id"])
+            covered[key] = covered.get(key, 0) + m["covered_category_points"]
+    assert covered
+    for key, points in covered.items():
+        assert points <= before.get(key, 0) + 0.01
