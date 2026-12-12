@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+{% from "_subnav.html" import subnav, abdeckung, status, quelle, lernziel_ids, verteilung, legende, kopfzeile %}
+{% block titel %}{{ a.titel }}{% endblock %}
+{% macro pruefziel(eintrag, z) %}
+    {% if eintrag %}
+        <span class="nr">{{ eintrag.teil }} {{ eintrag.nr }}</span> {{ eintrag.name }}
+    {% else %}
+        <span class="nr">{{ z.teil or '' }} {{ z.nr }}</span> {{ z.name }}
+    {% endif %}
+{% endmacro %}
+{% block content %}
+    <div class="row-between kopfzeile">
+        <div>
+            <h1>{{ a.titel }}</h1>
+            <div class="meta">
+                <span class="badge info">Kategorie {{ a.kategorie }}</span>
+                {{ quelle(a) }}
+                {{ status(a) }}
+                <span class="muted">
+                    {{ modell_name(a.modell) }}
+                    {% if a.temperatur is not none %}· Temperatur {{ a.temperatur|temperatur }}{% endif %}
+                    · {{ a.erstellt_am|datum }}
+                </span>
+            </div>
+        </div>
+        <div class="actions">
+            {% if e.zeilen and a.status != "laeuft" %}
+                <a class="btn small"
+                   href="{{ url_for('zuordnung.excel', token=a.token) }}">Excel herunterladen</a>
+            {% endif %}
+            <form method="post"
+                  action="{{ url_for('zuordnung.loeschen', token=a.token) }}"
+                  class="inline"
+                  data-bestaetigen="Dieses Ergebnis wirklich löschen?">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn small danger">Löschen</button>
+            </form>
+        </div>
+    </div>
+    {{ subnav(aktive_ansicht, reiter) }}
+    {% if a.status == "laeuft" %}
+        <div class="card laufend"
+             data-stand="{{ url_for('zuordnung.stand', token=a.token) }}">
+            <div class="row-between">
+                <h2 class="ohne-abstand">Das Modell arbeitet</h2>
+                <span class="spinner" aria-hidden="true"></span>
+            </div>
+            <p>
+                <strong data-stand-zahl>{{ e.zeilen|length }}</strong> von {{ e.zaehlend }} Prüfzielen beantwortet.
+            </p>
+            <div class="pbar">
+                <div class="pfill app"
+                     data-stand-balken
+                     data-breite="{{ [e.zeilen|length / e.zaehlend * 100, 100]|min|round(1) }}%"></div>
+            </div>
+            <p class="muted klein">
+                Die Tabelle erscheint, sobald die Antwort vollständig ist; die Seite aktualisiert sich
+                selbst. Sie kann auch geschlossen werden, der Durchlauf läuft auf dem Server weiter.
+            </p>
+        </div>
+    {% elif a.status == "fehler" %}
+        <div class="card fehlerkarte">
+            <h2 class="ohne-abstand">Der Durchlauf ist fehlgeschlagen</h2>
+            <p>{{ a.fehler }}</p>
+            {% if e.zeilen %}
+                <p class="muted">Unten steht, was bis zum Abbruch ankam ({{ e.zeilen|length|anzahl('Zeile', 'Zeilen') }}).</p>
+            {% endif %}
+            {% if a.lernziele_text %}
+                <a class="btn small"
+                   href="{{ url_for('zuordnung.ergebnis', token=a.token, ansicht='eingaben') }}#wiederholen">Erneut ausführen</a>
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if ansicht == "tabelle" %}
+        {% if e.zeilen and a.status != "laeuft" %}
+            <div class="card">
+                <div class="metrics">
+                    <div class="metric ok">
+                        <div class="mv">{{ e.abgedeckt }}</div>
+                        <div class="ml">abgedeckt (X), {{ e.anteil }} % der Zeilen</div>
+                    </div>
+                    {% if e.teilweise %}
+                        <div class="metric amber">
+                            <div class="mv">{{ e.teilweise }}</div>
+                            <div class="ml">teilweise abgedeckt</div>
+                        </div>
+                    {% endif %}
+                    <div class="metric grau">
+                        <div class="mv">{{ e.nicht }}</div>
+                        <div class="ml">nicht abgedeckt</div>
+                    </div>
+                    <div class="metric{% if e.fehlend %} bad{% endif %}">
+                        <div class="mv">{{ e.fehlend|length }}</div>
+                        <div class="ml">Prüfziele fehlen in der Antwort</div>
+                    </div>
+                    <div class="metric">
+                        <div class="mv">{{ e.ids_genannt }}</div>
+                        <div class="ml">
+                            Lernziele zugeordnet
+                            {%- if e.ungenutzt %}, {{ e.ungenutzt|length }} weitere ohne Prüfziel{% endif %}
+                        </div>
+                    </div>
+                </div>
+                {{ verteilung(e) }}
+                <div class="legend">{{ legende() }}</div>
+                {% if a.abbruch == "length" %}
+                    <p class="hint warnung">
+                        Die Antwort wurde an der Längengrenze des Modells abgeschnitten. Prüfziele am Ende der
+                        Liste fehlen deshalb.
+                    </p>
+                {% endif %}
+                {% if e.fehlend %}
+                    <p class="hint">
+                        Ohne Zeile in der Antwort:
+                        {% for f in e.fehlend %}
+                            {{ f.teil }} {{ f.nr }} {{ f.name }}
+                            {%- if not loop.last %};{% endif %}
+                        {% endfor %}
+                    </p>
+                {% endif %}
+                {% if e.unbekannte_ids %}
+                    <p class="hint warnung">
+                        Diese Lernziel-IDs kommen im Lernziel-Dokument nicht vor: {{ e.unbekannte_ids|sort|join(", ") }}.
+                        In der Tabelle sind sie rot markiert.
+                    </p>
+                {% endif %}
+                {% if e.ohne_liste %}
+                    <p class="hint warnung">
+                        {% if e.ohne_liste|length == 1 %}
+                            1 Zeile der Antwort passt zu keinem Prüfziel der Liste; sie steht am Ende der Tabelle.
+                        {% else %}
+                            {{ e.ohne_liste|length }} Zeilen der Antwort passen zu keinem Prüfziel der Liste; sie stehen
+                            am Ende der Tabelle.
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+            <div class="card" data-filterbereich>
+                <div class="filterleiste">
+                    <div class="subnav ohne-abstand"
+                         role="group"
+                         aria-label="Nach Abdeckung filtern">
+                        <button type="button" class="btn small aktiv" data-filter="alle">
+                            Alle <span class="zahl">{{ e.zeilen|length + e.fehlend|length }}</span>
+                        </button>
+                        <button type="button" class="btn small" data-filter="2">
+                            Abgedeckt <span class="zahl">{{ e.abgedeckt }}</span>
+                        </button>
+                        {% if e.teilweise %}
+                            <button type="button" class="btn small" data-filter="1">
+                                Teilweise <span class="zahl">{{ e.teilweise }}</span>
+                            </button>
+                        {% endif %}
+                        <button type="button" class="btn small" data-filter="0">
+                            Nicht abgedeckt <span class="zahl">{{ e.nicht }}</span>
+                        </button>
+                        {% if e.fehlend %}
+                            <button type="button" class="btn small" data-filter="fehlt">
+                                Fehlt <span class="zahl">{{ e.fehlend|length }}</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                    <input type="search"
+                           placeholder="Suche in Prüfziel, Begründung, Lernziel-ID"
+                           aria-label="Tabelle durchsuchen">
+                    <label class="schalter">
+                        <input type="checkbox" data-klasse="mit-wortlaut" data-tabelle="zuordnung">
+                        Wortlaut der Lernziele
+                    </label>
+                </div>
+                <div class="tabelle-rahmen">
+                    <table class="zuordnung" id="zuordnung">
+                        <colgroup>
+                            <col class="c-pruefziel">
+                            <col class="c-abdeckung">
+                            <col class="c-begruendung">
+                            <col class="c-lernziele">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">Prüfziel</th>
+                                <th scope="col">Abdeckung</th>
+                                <th scope="col">Begründung</th>
+                                <th scope="col">Lernziel-ID (Kapitel)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in e.tabelle %}
+                                {% if t.art in ("teil", "bereich", "gruppe") %}
+                                    {{ kopfzeile(t.art, t.eintrag, 4) }}
+                                {% elif t.art == "fehlt" %}
+                                    <tr class="zeile-fehlt" data-stufe="fehlt">
+                                        <td>{{ pruefziel(t.eintrag, none) }}</td>
+                                        <td>
+                                            <span class="badge fehlt">fehlt</span>
+                                        </td>
+                                        <td class="muted"
+                                            colspan="2">Zu diesem Prüfziel hat die Antwort keine Zeile.</td>
+                                    </tr>
+                                {% else %}
+                                    {% set z = t.zeile %}
+                                    <tr data-stufe="{{ z.stufe }}" class="stufe-{{ z.stufe }}">
+                                        <td>
+                                            {{ pruefziel(t.eintrag, z) }}
+                                            {% if t.eintrag and t.eintrag.nr_tabelle and z.nr == t.eintrag.nr_tabelle %}
+                                                <br>
+                                                <small class="muted">in der Antwort als {{ z.nr }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ abdeckung(z.stufe) }}</td>
+                                        <td class="begruendung">{{ z.begruendung }}</td>
+                                        <td>{{ lernziel_ids(z.lernziele, e) }}</td>
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="muted keine-treffer" hidden>Keine Zeile passt zu Filter und Suche.</p>
+            </div>
+        {% elif a.status == "fertig" %}
+            <div class="card">
+                <p>In der Antwort steht keine Zeile im verlangten Format (Prüfziel;Abdeckung;Begründung;Lernziel-ID).</p>
+                <a class="btn small"
+                   href="{{ url_for('zuordnung.ergebnis', token=a.token, ansicht='antwort') }}">Antwort ansehen</a>
+            </div>
+        {% endif %}
+    {% elif ansicht == "lernziele" %}
+        <div class="card">
+            <p class="muted">
+                Die Übersicht zeigt, welche Prüfziele das Modell den einzelnen Lernzielen zugeordnet hat. Es
+                zählen Zeilen mit X oder teilweise.
+                {% if not a.lernziele_text %}Zu diesem Ergebnis ist kein Lernziel-Dokument gespeichert, deshalb fehlt der Wortlaut.{% endif %}
+            </p>
+            {% if not e.lernziele %}
+                <p>Die Antwort nennt keine Lernziel-IDs.</p>
+            {% else %}
+                <table class="lernziele">
+                    <thead>
+                        <tr>
+                            <th scope="col">Lernziel</th>
+                            <th scope="col">Wortlaut</th>
+                            <th scope="col">Zugeordnete Prüfziele</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lz in e.lernziele %}
+                            <tr class="{% if not lz.anzahl %}ungenutzt{% endif %}">
+                                <td>
+                                    <span class="chip{% if lz.unbekannt %} unbekannt{% endif %}">{{ lz.id }}</span>
+                                </td>
+                                <td>
+                                    {% if lz.text %}
+                                        {{ lz.text }}
+                                    {% elif lz.unbekannt %}
+                                        <span class="bad-note">kommt im Lernziel-Dokument nicht vor</span>
+                                    {% else %}
+                                        <span class="muted">kein Wortlaut</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if lz.anzahl %}
+                                        <ul class="pz-liste">
+                                            {% for z in lz.zeilen %}
+                                                <li>
+                                                    {{ pruefziel(z.eintrag, z) }}
+                                                    {% if z.stufe == 1 %}<span class="badge teil">teilweise</span>{% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <span class="muted">keinem Prüfziel zugeordnet</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    {% elif ansicht == "antwort" %}
+        <div class="card">
+            {% if e.uebrig %}
+                <p class="hint warnung">
+                    {% if e.uebrig|length == 1 %}
+                        1 Zeile im Tabellenformat ließ sich keinem Prüfziel zuordnen:
+                    {% else %}
+                        {{ e.uebrig|length }} Zeilen im Tabellenformat ließen sich keinem Prüfziel zuordnen:
+                    {% endif %}
+                </p>
+                <pre class="roh kurz" tabindex="0">{{ e.uebrig|join('\n') }}</pre>
+            {% endif %}
+            <h2 class="ohne-abstand">
+                {% if a.quelle == "import" %}
+                    Zeilen aus der Excel-Datei
+                {% else %}
+                    Antwort des Modells{% if a.status == "laeuft" %} (bisher){% endif %}
+                {% endif %}
+            </h2>
+            <p class="muted">
+                {{ a.rohantwort|length }} Zeichen
+                {% if a.abbruch == "stop" %}
+                    · vollständig
+                {% elif a.abbruch == "length" %}
+                    · an der Längengrenze abgeschnitten
+                {% elif a.abbruch %}
+                    · Ende: {{ a.abbruch }}
+                {% endif %}
+            </p>
+            {% if a.rohantwort %}
+                <pre class="roh" tabindex="0">{{ a.rohantwort }}</pre>
+            {% else %}
+                <p class="muted">Noch keine Antwort.</p>
+            {% endif %}
+        </div>
+    {% elif ansicht == "eingaben" %}
+        <div class="card">
+            <table class="kv">
+                <tbody>
+                    <tr>
+                        <th scope="row">Titel</th>
+                        <td>{{ a.titel }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Kategorie</th>
+                        <td>{{ a.kategorie }}: Prüfziele und Lernziele mit Begründung</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Prüfziel-Liste</th>
+                        <td>
+                            {{ liste.titel }} ({{ liste.zaehlend|length }} Prüfziele)
+                            <a class="btn small secondary"
+                               href="{{ url_for('zuordnung.pruefziel_liste', liste=liste.schluessel) }}">Ansehen</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Modell</th>
+                        <td>
+                            {{ modell_name(a.modell) }} <code>{{ a.modell }}</code>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Temperatur</th>
+                        <td>
+                            {% if a.temperatur is not none %}
+                                {{ a.temperatur|temperatur }}
+                            {% else %}
+                                <span class="muted">nicht angegeben</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Quelle</th>
+                        <td>
+                            {% if a.quelle == "import" %}
+                                übernommen aus {{ a.quelle_hinweis }}
+                            {% else %}
+                                Durchlauf in der App
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% for bezeichnung, name, text in [('Vorlesung', a.vorlesung_name, a.vorlesung_text), ('Lernziele', a.lernziele_name, a.lernziele_text)] %}
+                        <tr>
+                            <th scope="row">{{ bezeichnung }}</th>
+                            <td>
+                                {% if name and text %}
+                                    {{ name }} <small class="muted">({{ text|length }} Zeichen Text)</small>
+                                    <details class="optional">
+                                        <summary>Gelesenen Text zeigen</summary>
+                                        <pre class="roh" tabindex="0">{{ text }}</pre>
+                                    </details>
+                                {% elif name %}
+                                    {{ name }} <small class="muted">(ohne gespeicherten Text)</small>
+                                {% else %}
+                                    <span class="muted">keine Datei</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    <tr>
+                        <th scope="row">Prompt</th>
+                        <td>
+                            {% if a.prompt %}
+                                <pre class="roh kurz" tabindex="0">{{ a.prompt }}</pre>
+                            {% else %}
+                                <span class="muted">nicht angegeben</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Erstellt</th>
+                        <td>
+                            {{ a.erstellt_am|datum }}
+                            {% if a.erstellt_von %}von {{ a.erstellt_von }}{% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% if a.lernziele_text %}
+            <form method="post"
+                  action="{{ url_for('zuordnung.wiederholen', token=a.token) }}"
+                  class="card"
+                  id="wiederholen"
+                  data-entwurf="projekt1-wiederholen-{{ a.token }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <h2 class="ohne-abstand">Erneut ausführen</h2>
+                <p class="muted">
+                    Neuer Durchlauf mit denselben Dateien, etwa mit anderem Modell oder anderer Temperatur.
+                    Das Ergebnis erscheint als eigener Eintrag.
+                </p>
+                <p class="hint entwurf-hinweis" hidden></p>
+                <div class="grid2">
+                    <label>
+                        Modell
+                        <select name="modell">
+                            {% for mid, name in modelle %}
+                                <option value="{{ mid }}"
+                                        {% if mid == werte.modell %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>
+                        Temperatur
+                        <input type="text"
+                               name="temperatur"
+                               value="{{ werte.temperatur }}"
+                               inputmode="decimal"
+                               pattern="[01]([.,][0-9]+)?|2([.,]0+)?"
+                               title="Zahl von 0 bis 2">
+                    </label>
+                </div>
+                <label>
+                    Prompt
+                    <textarea name="prompt" rows="7" required>{{ werte.prompt }}</textarea>
+                </label>
+                <div class="row">
+                    <button type="submit" {% if not ki_bereit %}disabled{% endif %}>Durchlauf starten</button>
+                    <button type="button"
+                            class="secondary entwurf-verwerfen"
+                            data-ziel="{{ url_for('zuordnung.ergebnis', token=a.token, ansicht='eingaben') }}">
+                        Verwerfen
+                    </button>
+                    {% if not ki_bereit %}
+                        <span class="muted klein">Dafür fehlt der Schlüssel für den KI-Dienst (P1_LLM_API_KEY).</span>
+                    {% endif %}
+                </div>
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock %}
