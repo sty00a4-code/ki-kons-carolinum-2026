@@ -92,19 +92,18 @@ _CURRENT = """
 """
 
 
-@router.put("/{patient_id}", response_model=AssignmentOut)
-def put_assignment(
+def upsert_assignment(
+    db: Session,
+    user: User,
     patient_id: int,
-    payload: AssignmentIn,
-    user: User = Depends(admin_only),
-    db: Session = Depends(get_db),
+    values: dict,
+    reason: str | None = None,
 ):
-    """Legt die Zuordnung an oder ersetzt sie. Beim Ersetzen bleibt created_at
-    erhalten, updated_at wird gesetzt und die vorherige Fassung landet in
-    GET /assignments/{patient_id}/history."""
-    _check_references(patient_id, payload.student_id, db)
+    """Legt die Zuordnung an oder ersetzt sie (Historie + Audit, ohne Commit).
+    values: student_id, semester, note. Gibt die bisherige Zeile oder None
+    zurück. Auch von routers/matching_proposals.py genutzt."""
     old = db.execute(text(_CURRENT), {"patient_id": patient_id}).mappings().first()
-    values = {**payload.model_dump(), "patient_id": patient_id}
+    params = {"semester": None, "note": None, **values, "patient_id": patient_id}
     if old is None:
         db.execute(
             text(
@@ -113,7 +112,7 @@ def put_assignment(
                 values (:patient_id, :student_id, :semester, :note)
                 """
             ),
-            values,
+            params,
         )
     else:
         _archive(db, user, old, "replaced")
@@ -126,7 +125,7 @@ def put_assignment(
                 where patient_id = :patient_id
                 """
             ),
-            values,
+            params,
         )
     audit.record(
         db,
@@ -135,8 +134,24 @@ def put_assignment(
         "assignment",
         patient_id,
         before=old,
-        after=payload.model_dump(),
+        after=values,
+        reason=reason,
     )
+    return old
+
+
+@router.put("/{patient_id}", response_model=AssignmentOut)
+def put_assignment(
+    patient_id: int,
+    payload: AssignmentIn,
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
+    """Legt die Zuordnung an oder ersetzt sie. Beim Ersetzen bleibt created_at
+    erhalten, updated_at wird gesetzt und die vorherige Fassung landet in
+    GET /assignments/{patient_id}/history."""
+    _check_references(patient_id, payload.student_id, db)
+    upsert_assignment(db, user, patient_id, payload.model_dump())
     db.commit()
     return _load_assignment(patient_id, db)
 

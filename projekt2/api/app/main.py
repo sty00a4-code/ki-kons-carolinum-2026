@@ -28,6 +28,8 @@ from .routers import (
     classes,
     competencies,
     imports,
+    insights,
+    matching_proposals,
     osce,
     patients,
     privacy,
@@ -152,6 +154,8 @@ _V1_ONLY = [
     assessments.router,
     assessments.student_router,
     privacy.router,
+    insights.router,
+    matching_proposals.router,
 ]
 
 v1 = APIRouter(prefix="/api/v1")

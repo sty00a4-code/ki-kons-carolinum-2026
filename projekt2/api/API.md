@@ -35,6 +35,8 @@ UI  <- HTTP/JSON ->  API  <- SQLAlchemy ->  DB
   - [/osce](#osce)
   - [/analysis](#analysis)
   - [Kompetenzen, Bewertung, Import, Datenschutz](#kompetenzen-bewertung-import-datenschutz)
+  - [Auswertungen: Modell, Längsschnitt, Lücken, Kohorte](#auswertungen-modell-längsschnitt-lücken-kohorte)
+  - [Matching-Vorschläge](#matching-vorschläge)
 - [Der Matching-Algorithmus](#der-matching-algorithmus-assignment_servicepy)
 - [Bekannte Lücken / offene Punkte](#bekannte-lücken--offene-punkte)
 - [Typische Stolpersteine](#typische-stolpersteine)
@@ -106,12 +108,16 @@ api/
     │   ├── imports.py             /import - Massenimport Leistungspunkte, Patienten
     │   ├── privacy.py             DSGVO: Export, Anonymisieren, Löschen eines Studierenden
     │   ├── osce.py                /osce - OSCE-Ergebnisse
+    │   ├── insights.py            /competency-model, Längsschnitt, Lücken, Empfehlungen, /cohort/overview
+    │   ├── matching_proposals.py  /matching-proposals - Matching speichern, bestätigen, übernehmen
     │   ├── analysis.py            /analysis - asynchrone Jobs, Patienten-Matching
     │   ├── auth.py                /auth/login, /me
     │   ├── users.py               /users (Admin)
     │   └── audit_log.py           /audit-log (Admin)
     └── services/
         ├── assignment_service.py  Matching-Logik (Studenten-Defizite ↔ Patienten-Beiträge), von analysis.py aufgerufen
+        ├── analytics.py           Kompetenzmodell, Längsschnitt, Gap-Analyse, Empfehlungen, Kohorten (regelbasiert)
+        ├── hungarian.py           Zuordnungsalgorithmus für das Matching
         ├── progress.py            Behandlungspunkte → students_classes, Bewertung → erworbene Kompetenzen
         └── importer.py            Massenimport (alles oder nichts), von imports.py und cli.py genutzt
 ```
@@ -314,6 +320,9 @@ weiter synchron, liefert aber `completed`/`failed` statt `done`.
 | `PROJEKT2_DOCS` | `1`/`0`: Swagger-UI, Standard: an in Entwicklung, aus in Produktion |
 | `PROJEKT2_DB` | Pfad der SQLite-Datei |
 | `PROJEKT2_COMPETENCY_THRESHOLD` | Anteil (0 bis 1) der gewichteten Bewertungspunkte, ab dem eine Behandlung als bestanden gilt, Standard `0.6` |
+| `PROJEKT2_TARGET_SEMESTERS` | Soll-Kurve: in so vielen Semestern ab dem ersten Behandlungssemester ist das Punkte-Soll zu erreichen, Standard `6` |
+| `PROJEKT2_IMBALANCE_THRESHOLD` | Gap-Analyse: ab dieser Abweichung (Anteil 0 bis 1) vom Gesamtfortschritt gilt eine Kategorie als unter-/überrepräsentiert, Standard `0.25` |
+| `PROJEKT2_MIN_COHORT_SIZE` | Kohortenübersicht: kleinere Gruppen werden nicht ausgewiesen, Standard `5` (per Parameter nur erhöhbar) |
 | `PROJEKT2_REQUIRE_PSEUDONYMS` | `1`/`0`: Patienten nur mit Pseudonym, Klarnamen werden mit 422 abgelehnt. Standard: aus in Entwicklung, an in Produktion |
 
 ## Endpunkte
@@ -374,14 +383,8 @@ Gesamtbeurteilung, die sich nicht sauber einer einzelnen Klasse zuordnen lässt.
 Diese Punkte landen in einer eigenen Tabelle (`students_categories`) und
 werden von `/students/{id}/category-progress` **zusätzlich** zu den über
 Klassen erreichten Punkten gezählt (siehe [/students](#students)). Die
-Matching-Logik unter [/analysis](#analysis) rechnet genauso: das offene Soll
-einer Kategorie ist `categories.min_points` minus Klassenpunkte minus direkt
-vergebene Punkte.
-
-Weil beide Quellen addiert werden, darf jeder Punkt nur an **einer** Stelle
-stehen. Eine Summe, die schon in einer Sammelklasse liegt (`Festsitzend
-gesamt`, `Herausnehmbar gesamt`), darf nicht zusätzlich direkt an der
-Kategorie eingetragen werden, sonst zählt sie doppelt.
+Matching-Logik unter [/analysis](#analysis) bleibt davon unberührt, da sie
+ausschließlich auf `classes.min_points`/`min_count` arbeitet.
 
 `PUT`-Body (`CategoryPointsIn`):
 ```json
@@ -616,7 +619,15 @@ curl "http://localhost:8000/analysis/students/0/patient-recommendations"
 
 # Gesamtzuordnung aller Patienten
 curl "http://localhost:8000/analysis/patient-matching"
+
+# Kompetenzbasiert (class-match-v3), mit Kapazität und Setting
+curl "http://localhost:8000/api/v1/analysis/patient-matching?scoring=competency&max_minutes_per_student=480&setting=Klinik"
 ```
+
+Parameter: `strategy` (`hungarian`|`greedy`), `max_per_student`, `scoring` (`class` = v1/v2, Standard;
+`competency` = v3), `setting` (nur Klassen dieses Settings, Klassen ohne Setting bleiben),
+`max_minutes_per_student` und `respect_existing` (nur v3, Details im Abschnitt zum Algorithmus).
+`/analysis/students/{id}/patient-recommendations` kennt `scoring` und `setting` ebenfalls.
 
 ### Kompetenzen, Bewertung, Import, Datenschutz
 
@@ -689,12 +700,57 @@ API Klarnamen bei Patienten ab; bestehende Namen ersetzt
 `python -m app.cli pseudonymize-patients --mapping-out DATEI` durch Pseudonyme (Zuordnung in der
 Datei, getrennt von der Datenbank aufbewahren).
 
+### Auswertungen: Modell, Längsschnitt, Lücken, Kohorte
+
+Nur unter `/api/v1`, Logik in `services/analytics.py`. Alles regelbasiert und nachvollziehbar; die
+Zahlen sind zugleich die Eingabe für die KI-Analyse. **Fortschritt** = Punkte-Soll-Erfüllung, je Kategorie
+bei 100 % gedeckelt (Soll: `categories.min_points`, sonst Summe der Klassen-Soll), damit Überschuss in einer
+Kategorie Lücken in einer anderen nicht verdeckt.
+
+| Methode | Pfad | Wer | Inhalt |
+|---|---|---|---|
+| GET | `/competency-model` | alle Angemeldeten | Baum Kategorie → Kompetenz → übende Klassen (Soll, Schwierigkeit, Dauer, Setting, `criteria_count`); dazu Katalog-Lücken: `competencies_without_category`, `competencies_without_class`, `classes_without_competency` |
+| GET | `/students/{id}/competency-timeline` | Person selbst, Lehrende, Admin | Je Semester vom ersten bis letzten Aktivitätssemester (Lücken gefüllt): `points`, `cumulative_points`, `credited_points` (je Kategorie gedeckelt), `expected_cumulative_points` (Soll-Kurve), `competencies_gained`; `trend.status` = `ahead`/`on_track`/`behind` |
+| GET | `/students/{id}/gaps` | Person selbst, Lehrende, Admin | `open_classes` (nach relativem Defizit), `categories` mit Fortschritt, `imbalance` (Kategorien ≥ Schwelle vom Gesamtfortschritt, `under`/`over`), `missing_competencies` mit `practiced_in_class_ids` |
+| GET | `/students/{id}/recommendations?limit=` | Lehrende, Admin | Priorisierte Hinweise (Priorität 1 zuerst) mit Klartext und `evidence`: `pace`, `imbalance`, `class_gap` (mit `suggested_patients` aus dem v3-Matching), `competency_gap`, `catalog_gap` |
+| GET | `/cohort/overview?min_group_size=` | Lehrende, Admin | Aggregate je Kohorte (= `enrollment_semester`): Fortschritt (Mittel, Median, Verteilung), Mittel je Kategorie, am häufigsten offene Klassen, Kompetenzen |
+
+**Soll-Kurve (fachliche Annahme).** Das Gesamtsoll verteilt sich linear auf `PROJEKT2_TARGET_SEMESTERS`
+Semester ab dem ersten Semester mit Daten. `trend`: Abweichung der angerechneten Punkte im letzten Semester,
+in Anteilen des Gesamtsolls; mehr als 10 % Abstand gilt als `ahead` bzw. `behind`.
+
+**Mindestgruppengröße.** Kohorten unter `PROJEKT2_MIN_COHORT_SIZE` (Standard 5; der Parameter kann den Wert
+nur erhöhen) erscheinen nicht einzeln, sondern werden zu `"sonstige"` zusammengefasst. Reicht auch das nicht,
+steht dort `suppressed: true` ohne Zahlen, und die Gesamtzeile entfällt ebenfalls (sonst ließe sich die kleine
+Gruppe aus Gesamt minus Kohorten errechnen). Es gibt nie Zeilen einzelner Studierender.
+
+### Matching-Vorschläge
+
+Nur unter `/api/v1`. Das Matching-Ergebnis wird gespeichert, je Paar bestätigt oder abgelehnt, und erst die
+Bestätigung schreibt in `patient_assignments` (mit Historie und Audit-Log). Lehrende und Admins lesen und
+erzeugen Vorschläge, **entscheiden dürfen nur Admins** (wie bei `PUT /assignments`).
+
+| Methode | Pfad | Wer | Zweck |
+|---|---|---|---|
+| POST | `/matching-proposals` | Lehrende, Admin | Rechnet und speichert. Body: `strategy`, `scoring` (Standard `competency`), `max_per_student`, `max_minutes_per_student`, `setting`, `respect_existing`, `semester` (wird bei Übernahme als Zuordnungs-Semester eingetragen), `note`. 201 mit allen Paaren |
+| GET | `/matching-proposals?status=open\|closed` | Lehrende, Admin | Liste, neueste zuerst; Zähler `pending`/`accepted`/`rejected` |
+| GET | `/matching-proposals/{id}?status=` | Lehrende, Admin | Vorschlag mit Paaren und Begründung (`explanation` = `matched_classes`) |
+| POST | `/matching-proposals/{id}/items/{item_id}/accept` | Admin | Paar übernehmen. Body optional: `note`, `semester`, `overwrite` |
+| POST | `/matching-proposals/{id}/items/{item_id}/reject` | Admin | Paar ablehnen, Zuordnung bleibt |
+| POST | `/matching-proposals/{id}/apply` | Admin | Mehrere offene Paare übernehmen (`item_ids`, sonst alle). Konflikte landen unter `skipped`, der Rest wird übernommen |
+| DELETE | `/matching-proposals/{id}` | Admin | Löscht Vorschlag und Paare; übernommene Zuordnungen bleiben |
+
+Beim Übernehmen wird der **aktuelle Stand** geprüft: Ist der Patient inzwischen einem anderen Studierenden
+zugeordnet, gibt es 409 (bzw. `skipped`), außer `overwrite=true`; die alte Zuordnung landet dann in der
+Historie. Ist er schon diesem Studierenden zugeordnet, wird nur das Paar als bestätigt markiert. Ein bereits
+entschiedenes Paar ist 409.
+
 ## Der Matching-Algorithmus (`assignment_service.py`)
 
 Ziel: **Welche Patienten würden welchem Studenten am meisten helfen, ihre
 offenen Anforderungen aus dem Leistungskatalog zu erfüllen**.
 
-### 1. Defizite pro Student ermitteln (`find_missing_classes`, `find_missing_categories`)
+### 1. Defizite pro Student ermitteln (`find_missing_classes`)
 
 Für jede Klasse mit definiertem `min_points` und/oder `min_count` wird
 verglichen, was der Student **kumuliert über alle Semester** in
@@ -707,18 +763,6 @@ deficit_count  = max(0, min_count  - erreichte_anzahl)
 
 Klassen ganz ohne Vorgabe (`min_points` und `min_count` beide `null`)
 zählen nie als Defizit, denn dafür gibt es schlicht keine Anforderung.
-
-Zusätzlich wird je Kategorie mit `categories.min_points` das offene Soll der
-Oberkategorie berechnet (`find_missing_categories`):
-
-```
-deficit_points = max(0, min_points - klassenpunkte_der_kategorie - direkte_punkte)
-```
-
-`direkte_punkte` sind die Einträge aus `students_categories`. Für das
-Bestehen zählen die Gesamtpunkte der Oberkategorie; Klassen ohne eigenes
-Soll (z.B. die gesamte Prothetik) kommen nur über dieses Kategorie-Defizit
-ins Matching.
 
 > **Hinweis zur Kompetenz- vs. Klassen-Ebene:** Im ursprünglichen
 > API-Outline (Haupt-README) war `find_missing_competencies` vorgesehen,
@@ -744,24 +788,10 @@ Für einen konkreten Studenten × Patient wird pro gemeinsamer Klasse der
 **gedeckelte** Beitrag berechnet:
 
 ```
-class_points   = min(avg_points * case_count, deficit_points)
+covered_points = min(avg_points * case_count, deficit_points)
 covered_count  = min(case_count, deficit_count)
-```
-
-Diese Punkte mindern zugleich das offene Soll der Kategorie. Was danach von
-der Kategorie noch offen ist, wird mit den übrigen Punkten des Patienten in
-dieser Kategorie aufgefüllt, auch aus Klassen ohne eigenes Soll:
-
-```
-extra          = min(avg_points * case_count - class_points, rest_der_kategorie)
-covered_points = class_points + extra
 score += covered_points + covered_count
 ```
-
-Ein Punkt, der Klasse und Kategorie zugleich bedient, geht so nur einmal in
-den Score ein. `covered_category_points` in `matched_classes` nennt den
-Anteil, der auf das Kategorie-Soll angerechnet wurde, `category_deficit_before`
-das offene Soll der Kategorie vor diesem Patienten.
 
 Die Deckelung (immer `min(..., deficit)`) ist bewusst so gewählt, dass ein
 Patient mit einem einzigen, weit überschüssigen Fall (z.B. 20 Punkte, obwohl
@@ -854,6 +884,35 @@ das Ergebnis; `deficit_points_before`/`deficit_count_before` zeigen die Lücke v
 }
 ```
 
+### 5. Kompetenzbasiertes Matching (`scoring=competency`, `class-match-v3`)
+
+Gleiche Verfahren (Hungarian/Greedy), anderer Score je (Student, Patient). `class` (v1/v2) bleibt der
+Standard und unverändert. v3 rechnet je Klasse, die der Patient abdeckt:
+
+```
+Beitrag = (gedeckelte Punkte + gedeckelte Fälle) x Schwierigkeits-Passung
+Score   = Σ Beiträge  +  2.0 x Anzahl neu erreichbarer, bisher fehlender Kompetenzen
+```
+
+- **Kompetenz-Bonus** (`COMPETENCY_BONUS = 2.0`): je Kompetenz, die eine Klasse des Patienten übt und die dem
+  Studierenden noch fehlt, einmal je Patient, auch wenn das Klassen-Soll schon erfüllt ist. Nach einer
+  Zuordnung gilt die Kompetenz im weiteren Verlauf als erreicht (kein Doppelbonus).
+- **Schwierigkeits-Passung** (`DIFFICULTY_PENALTY = 0.25`, Untergrenze 0.5): Zielschwierigkeit wächst mit dem
+  Fortschritt linear von 1 (Level 0) bis 3 (Level 1). Level = Soll-Erfüllung über alle Klassen. Je Stufe
+  Abstand sinkt der Faktor um 0.25. Schwierigkeit: `patient_cases.difficulty`, sonst `classes.difficulty`;
+  unbekannt (NULL) = neutral (1.0).
+- **Kapazität**: `max_per_student` (Anzahl) und `max_minutes_per_student` (Summe der erwarteten Minuten
+  `patient_cases.expected_dur_min`, sonst `classes.expected_dur_min`, unbekannt = 0). Ein Patient, der das
+  Minutenlimit des Studierenden sprengen würde, kommt für ihn nicht infrage.
+- **Setting**: `setting=X` berücksichtigt nur Klassen mit diesem Setting (Klassen ohne Setting bleiben).
+- **Bestehende Zuordnungen** (`respect_existing=true`, Standard): bereits zugeordnete Patienten stehen nicht
+  mehr zur Verfügung; was sie abdecken, mindert die Lücken des Studierenden und zählt für seine Limits.
+  Die Zahl steht in `excluded_assigned_patients`.
+
+Die Gewichte sind Konstanten am Kopf von `assignment_service.py` und gehören fachlich bestätigt. Die
+Erklärung je Klasse (`matched_classes`) enthält zusätzlich `difficulty`, `difficulty_fit` und
+`new_competencies`; jeder Eintrag trägt `algorithm_version`, die Antwort `parameters`.
+
 ## Bekannte Lücken / offene Punkte
 
 - **Kein Refresh-Token, keine Token-Sperrliste.** Ein Token gilt bis zum Ablauf (Standard 60 Minuten);
@@ -867,7 +926,15 @@ das Ergebnis; `deficit_points_before`/`deficit_count_before` zeigen die Lücke v
   und, bei Zuordnungen, Historie). Nur Behandlungen sind Soft Delete.
 - **`call_llm_for_insights` nutzt LLM_CLI, sonst Platzhalter.** Job-Ausführung im selben Prozess, siehe
   [Asynchrone Analyse-Jobs](#asynchrone-analyse-jobs).
-- **Matching ist klassen- statt kompetenzbasiert**, solange der Kompetenzkatalog nicht gepflegt ist.
+- **Matching-Standard ist weiter `class`** (v1/v2); `scoring=competency` (v3) ist Opt-in, und
+  `POST /matching-proposals` nutzt v3. Ohne gepflegten Kompetenzkatalog entfällt der Kompetenz-Bonus,
+  ohne `difficulty`/`expected_dur_min` Passung und Minutenlimit (alles NULL = neutral bzw. 0 Minuten).
+- **Gewichte und Soll-Kurve sind Annahmen**: `COMPETENCY_BONUS`, `DIFFICULTY_PENALTY`, lineare Soll-Kurve
+  über `PROJEKT2_TARGET_SEMESTERS`, Schwelle für Ungleichgewicht. Fachlich bestätigen lassen.
+- **Kohorte = `enrollment_semester`.** Ist es nicht gepflegt (Testdaten: überall NULL), bilden alle
+  Studierenden eine Kohorte `null`.
+- **Vorschläge veralten.** Ein gespeicherter Vorschlag rechnet nicht nach, sondern prüft nur beim Übernehmen
+  auf Konflikte mit Zuordnungen; geänderte Leistungsstände fließen nicht in einen alten Vorschlag ein.
 - **Matching ist rundenweise optimal, nicht insgesamt.** Der Hungarian-Algorithmus löst jede Runde
   optimal; die Folge der Runden ist es nicht zwingend (siehe [4b](#4b-gesamtzuordnung-suggest_global_matching)).
   Die Empfehlungsliste je Student (`patient-recommendations`) ist nicht-exklusiv und nutzt keine Zuordnung.
@@ -875,7 +942,7 @@ das Ergebnis; `deficit_points_before`/`deficit_count_before` zeigen die Lücke v
   vorhandene werden nicht nachgebucht (Doppelzählung zum Import). Die Schwelle für "bestanden"
   (`PROJEKT2_COMPETENCY_THRESHOLD`) und die Regel "alle Kriterien bewertet" sind eine fachliche Annahme,
   die die Lehrenden bestätigen müssen. Bewertungen fließen nicht in Klassenpunkte ein, nur in Kompetenzen.
-- **Kompetenzdaten sind leer, bis der Katalog gepflegt wird.** Das Matching bleibt klassenbasiert.
+- **Kompetenzdaten sind leer, bis der Katalog gepflegt wird.** Modell, Lücken und v3-Bonus zeigen dann nichts an.
 - **`treatment_cases` und `student_osce_results` sind in der Testdatenbank
   leer.** Die zugehörigen Endpunkte sind fertig und funktionieren, liefern
   aber `[]`, bis über die DB oder `POST /treatment-cases` Daten angelegt werden.
@@ -899,7 +966,8 @@ Jeder Test läuft gegen eine frische Kopie einer Datenbank, die aus
 `tests/test_api.py` deckt die Kernfunktionen ab (Kategorie-Punkte, Behandlungen tracken
 und korrigieren, 409/422, `X-API-Key`); `tests/test_v1.py` Anmeldung und Rollen, Fehlerformat,
 Pagination, Soft Delete, Audit-Log, Zuordnungs-Historie, Jobs und Matching-Version;
-`tests/test_p0.py` Behandlungspunkte, Kompetenzkatalog, Bewertung, Import und Datenschutz.
+`tests/test_p0.py` Behandlungspunkte, Kompetenzkatalog, Bewertung, Import und Datenschutz;
+`tests/test_p1.py` Kompetenzmodell, Längsschnitt, Lücken, Empfehlungen, Kohorten, Matching v3 und Vorschläge.
 
 ## Typische Stolpersteine
 

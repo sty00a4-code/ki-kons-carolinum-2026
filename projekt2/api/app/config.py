@@ -83,6 +83,31 @@ def competency_threshold() -> float:
     return min(1.0, max(0.0, value))
 
 
+def _number(name: str, default: float, low: float, high: float) -> float:
+    try:
+        value = float(_get(name, str(default)) or default)
+    except ValueError:
+        return default
+    return min(high, max(low, value))
+
+
+def target_semesters() -> int:
+    """Soll-Kurve der Längsschnittanalyse: in so vielen Semestern ab dem
+    ersten Behandlungssemester soll das Punkte-Soll erreicht sein."""
+    return int(_number("PROJEKT2_TARGET_SEMESTERS", 6, 1, 20))
+
+
+def imbalance_threshold() -> float:
+    """Gap-Analyse: ab dieser Abweichung (Anteil, 0 bis 1) vom Gesamtfortschritt
+    gilt eine Kategorie als unter- oder überrepräsentiert."""
+    return _number("PROJEKT2_IMBALANCE_THRESHOLD", 0.25, 0.01, 1.0)
+
+
+def min_cohort_size() -> int:
+    """Kohortenübersicht: kleinere Gruppen werden nicht ausgewiesen (Re-Identifikation)."""
+    return int(_number("PROJEKT2_MIN_COHORT_SIZE", 5, 2, 1000))
+
+
 def require_pseudonyms() -> bool:
     return _flag("PROJEKT2_REQUIRE_PSEUDONYMS", default=is_production())
 

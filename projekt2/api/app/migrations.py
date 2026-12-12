@@ -231,6 +231,49 @@ def _m6_points_and_assessments(conn) -> None:
     )
 
 
+def _m7_matching_proposals(conn) -> None:
+    # Gespeicherte Matching-Ergebnisse (siehe routers/matching_proposals.py):
+    # erst Vorschlag, dann je Paar bestätigen/ablehnen, erst die Bestätigung
+    # schreibt in patient_assignments.
+    _statements(
+        conn,
+        [
+            """
+            create table if not exists matching_proposals (
+                id integer primary key autoincrement,
+                created_at text not null default current_timestamp,
+                created_by text,
+                algorithm_version varchar(30) not null,
+                strategy varchar(20) not null,
+                parameters text, -- JSON der Eingaben
+                semester varchar(8), -- Semester der späteren Zuordnung
+                note text,
+                total_score decimal
+            )
+            """,
+            """
+            create table if not exists matching_proposal_items (
+                id integer primary key autoincrement,
+                proposal_id int not null references matching_proposals (id),
+                patient_id int not null references patients (id),
+                student_id int not null references students (id),
+                score decimal,
+                round int,
+                explanation text, -- JSON: matched_classes
+                status varchar(10) not null default 'pending'
+                    check (status in ('pending', 'accepted', 'rejected')),
+                decided_by text,
+                decided_at text,
+                decision_note text,
+                unique (proposal_id, patient_id)
+            )
+            """,
+            "create index if not exists idx_proposal_items_proposal "
+            "on matching_proposal_items (proposal_id)",
+        ],
+    )
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -245,6 +288,7 @@ MIGRATIONS: list[Migration] = [
     Migration(4, "analysis_jobs", _m4_analysis_jobs),
     Migration(5, "eindeutige student_id je Benutzer", _m5_unique_student_login),
     Migration(6, "Behandlungspunkte, eindeutige Bewertungen", _m6_points_and_assessments),
+    Migration(7, "Matching-Vorschläge", _m7_matching_proposals),
 ]
 
 

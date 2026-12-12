@@ -647,3 +647,34 @@ class ErasureResult(BaseModel):
     student_id: int
     mode: Literal["anonymized", "deleted"]
     removed: dict[str, int]
+
+
+class MatchingProposalIn(BaseModel):
+    """Eingaben für das Matching, dessen Ergebnis als Vorschlag gespeichert wird
+    (Bedeutung wie bei GET /analysis/patient-matching)."""
+
+    strategy: Literal["hungarian", "greedy"] = "hungarian"
+    scoring: Literal["class", "competency"] = "competency"
+    max_per_student: int | None = Field(default=None, ge=1, le=100)
+    max_minutes_per_student: float | None = Field(default=None, gt=0, le=100000)
+    setting: str | None = Field(default=None, max_length=50)
+    respect_existing: bool = True
+    # Semester, das bei der Übernahme in die Zuordnung eingetragen wird.
+    semester: Semester | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ProposalDecisionIn(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+    # Nur beim Bestätigen: Semester statt dem des Vorschlags.
+    semester: Semester | None = None
+    # Nur beim Bestätigen: bestehende Zuordnung zu einem ANDEREN Studierenden ersetzen.
+    overwrite: bool = False
+
+
+class ProposalApplyIn(BaseModel):
+    """Mehrere Paare auf einmal bestätigen; ohne item_ids alle offenen."""
+
+    item_ids: list[int] | None = None
+    semester: Semester | None = None
+    overwrite: bool = False

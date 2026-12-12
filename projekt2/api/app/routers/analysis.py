@@ -201,26 +201,49 @@ def trigger_learning_analysis(
     "/students/{student_id}/patient-recommendations", dependencies=[Depends(staff)]
 )
 def get_patient_recommendations(
-    student_id: int, limit: int = 5, db: Session = Depends(get_db)
+    student_id: int,
+    limit: Annotated[int, Query(ge=1, le=100)] = 5,
+    scoring: Annotated[str, Query(pattern="^(class|competency)$")] = "class",
+    setting: str | None = None,
+    db: Session = Depends(get_db),
 ):
     """Für einen Studenten: Patienten geordnet danach, wie viel sie zu den
     offenen Anforderungen (fehlende Punkte/Fallzahl je Klasse) beitragen
     könnten. Nicht-exklusiv - mehrere Studenten können hier denselben
-    Patienten empfohlen bekommen."""
-    return assignment_service.rank_patients_for_student(student_id, db, limit=limit)
+    Patienten empfohlen bekommen. scoring=competency (class-match-v3) wertet
+    zusätzlich fehlende Kompetenzen und die Schwierigkeits-Passung."""
+    _require_student(student_id, db)
+    return assignment_service.rank_patients_for_student(
+        student_id, db, limit=limit, scoring=scoring, setting=setting
+    )
 
 
 @router.get("/patient-matching", dependencies=[Depends(staff)])
 def get_patient_matching(
     strategy: Annotated[str, Query(pattern="^(hungarian|greedy)$")] = "hungarian",
     max_per_student: Annotated[int | None, Query(ge=1, le=100)] = None,
+    scoring: Annotated[str, Query(pattern="^(class|competency)$")] = "class",
+    setting: str | None = None,
+    max_minutes_per_student: Annotated[float | None, Query(gt=0, le=100000)] = None,
+    respect_existing: bool = True,
     db: Session = Depends(get_db),
 ):
     """Zuordnung ALLER Patienten zu Studenten, je nach größtem Beitrag zur
     Deckung offener Anforderungen; jeder Patient geht an höchstens einen
     Studenten. strategy=hungarian (Standard): rundenweise optimal. strategy=greedy:
     früheres Verfahren, nur zum Vergleich. max_per_student begrenzt die
-    Gesamtzahl je Student."""
+    Gesamtzahl je Student.
+
+    scoring=competency (class-match-v3): Kompetenz-Bonus, Schwierigkeits-
+    Passung, Minuten-Kapazität (max_minutes_per_student) und bestehende
+    Zuordnungen (respect_existing). Das Ergebnis lässt sich unter
+    POST /matching-proposals speichern und bestätigen."""
     return assignment_service.suggest_global_matching(
-        db, strategy=strategy, max_per_student=max_per_student
+        db,
+        strategy=strategy,
+        max_per_student=max_per_student,
+        scoring=scoring,
+        setting=setting,
+        max_minutes_per_student=max_minutes_per_student,
+        respect_existing=respect_existing,
     )
